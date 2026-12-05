@@ -1,3 +1,5 @@
+# ANDROID BUILD (experimental): normal app plus native AI enhance (TensorFlow Lite ESRGAN).
+# If the native part cannot be built, the workflow falls back to the standard APK automatically.
 name: Build Android app
 on:
   workflow_dispatch:
@@ -15,6 +17,8 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+
+      # PREPARE: Capacitor project
       - name: Prepare Capacitor project
         working-directory: android-app
         run: |
@@ -26,22 +30,339 @@ jobs:
           npx cap sync android
           npm install --no-save @capacitor/assets
           npx capacitor-assets generate --android --assetPath assets
+
+      # SIGNING: fixed key and a rising versionCode so updates install over the old app
       - name: Use fixed signing key and bump versionCode
         run: |
-          mkdir -p ~/.android
-          cp android-app/debug.keystore ~/.android/debug.keystore
-          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android-app/android/app/build.gradle
-      - name: Build APK
+          G=android-app/android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" $G
+          cat >> $G <<EOF
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file("$GITHUB_WORKSPACE/android-app/debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+          }
+          EOF
+          grep -n "versionCode" $G
+
+      # BACKUP: so the plain build can be restored if the native part fails
+      - name: Save base files
+        run: |
+          D=android-app/android/app
+          cp $D/build.gradle $D/build.gradle.base
+          MA=$(find $D/src/main/java -name MainActivity.java | head -1)
+          cp "$MA" /tmp/MainActivity.base
+          echo "$MA" > /tmp/MA.path
+
+      # TURBO MODEL: download the ESRGAN TFLite file, or convert it from TF Hub
+      - name: Turbo model
+        id: model
+        continue-on-error: true
+        run: |
+          mkdir -p android-app/android/app/src/main/assets
+          M=android-app/android/app/src/main/assets/esrgan.tflite
+          ok() { [ -s "$M" ] && [ "$(stat -c%s "$M")" -gt 1000000 ] && [ "$(dd if="$M" bs=1 skip=4 count=4 2>/dev/null)" = "TFL3" ]; }
+          curl -fsSL -m 180 "https://tfhub.dev/captain-pool/lite-model/esrgan-tf2/1?lite-format=tflite" -o "$M" || true
+          if ! ok; then
+            echo "Direct download failed, converting from TF Hub"
+            python3 -m venv /tmp/tfenv
+            /tmp/tfenv/bin/pip install --quiet tensorflow tensorflow-hub
+            /tmp/tfenv/bin/python - <<'PY'
+          import tensorflow as tf, tensorflow_hub as hub
+          model = hub.load("https://tfhub.dev/captain-pool/esrgan-tf2/1")
+          f = model.signatures[tf.saved_model.DEFAULT_SERVING_SIGNATURE_DEF_KEY]
+          f.inputs[0].set_shape([1, 50, 50, 3])
+          conv = tf.lite.TFLiteConverter.from_concrete_functions([f], model)
+          conv.optimizations = [tf.lite.Optimize.DEFAULT]
+          open("esrgan_conv.tflite", "wb").write(conv.convert())
+          PY
+            cp esrgan_conv.tflite "$M"
+          fi
+          ok
+          ls -l "$M"
+
+      # TURBO PLUGIN: Java sources and TFLite libraries
+      - name: Turbo plugin
+        id: plug
+        if: steps.model.outcome == 'success'
+        continue-on-error: true
+        run: |
+          APP=android-app/android/app/src/main
+          MA=$(cat /tmp/MA.path)
+          PKG=$(grep -m1 '^package' "$MA" | sed -E 's/package ([^;]+);/\1/')
+          DIR=$(dirname "$MA")
+          echo "package: $PKG in $DIR"
+          cat > "$DIR/MainActivity.java" <<'JAVA'
+          package __PKG__;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          /* MAIN ACTIVITY: registers the native enhance plugin */
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(EnhancePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
+          cat > "$DIR/EnhancePlugin.java" <<'JAVA'
+          package __PKG__;
+
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.net.Uri;
+          import android.util.Base64;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.ByteArrayOutputStream;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.nio.ByteBuffer;
+          import java.nio.ByteOrder;
+          import org.tensorflow.lite.Interpreter;
+          import org.tensorflow.lite.gpu.GpuDelegate;
+
+          /* ENHANCE NATIVE: ESRGAN x4 through TensorFlow Lite, 50x50 tiles with 4px overlap */
+          @CapacitorPlugin(name = "Enhance")
+          public class EnhancePlugin extends Plugin {
+              private static final int IN = 50, PAD = 4, CORE = 42, OUT = 200;
+              private Interpreter interp;
+              private GpuDelegate gpu;
+              private String mode = "";
+              private ByteBuffer modelBuf;
+              private volatile boolean cancelled = false;
+
+              /* load the model file from assets into a direct buffer */
+              private ByteBuffer model() throws Exception {
+                  if (modelBuf != null) return modelBuf;
+                  InputStream is = getContext().getAssets().open("esrgan.tflite");
+                  ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                  byte[] buf = new byte[65536];
+                  int n;
+                  while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                  is.close();
+                  byte[] all = bo.toByteArray();
+                  ByteBuffer b = ByteBuffer.allocateDirect(all.length);
+                  b.order(ByteOrder.nativeOrder());
+                  b.put(all);
+                  b.rewind();
+                  modelBuf = b;
+                  return b;
+              }
+
+              /* build the interpreter, GPU first and CPU as fallback */
+              private void build(boolean useGpu) throws Exception {
+                  closeInterp();
+                  Interpreter.Options o = new Interpreter.Options();
+                  if (useGpu) {
+                      gpu = new GpuDelegate();
+                      o.addDelegate(gpu);
+                      mode = "gpu";
+                  } else {
+                      o.setNumThreads(4);
+                      mode = "cpu";
+                  }
+                  interp = new Interpreter(model(), o);
+              }
+
+              private void closeInterp() {
+                  try { if (interp != null) interp.close(); } catch (Throwable t) { }
+                  try { if (gpu != null) gpu.close(); } catch (Throwable t) { }
+                  interp = null;
+                  gpu = null;
+              }
+
+              private static int clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
+              private static int c8(float v) { int i = Math.round(v); return i < 0 ? 0 : (i > 255 ? 255 : i); }
+
+              @PluginMethod
+              public void info(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("available", true);
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void cancel(PluginCall call) {
+                  cancelled = true;
+                  call.resolve();
+              }
+
+              /* main entry: runs on a background thread and reports progress events */
+              @PluginMethod
+              public void enhance(final PluginCall call) {
+                  final String b64 = call.getString("image");
+                  Integer sc = call.getInt("scale", 2);
+                  final int scale = Math.max(2, Math.min(4, sc == null ? 2 : sc));
+                  if (b64 == null) { call.reject("no image"); return; }
+                  cancelled = false;
+                  new Thread(new Runnable() {
+                      public void run() {
+                          try {
+                              call.resolve(work(b64, scale));
+                          } catch (Throwable e) {
+                              call.reject("native enhance failed: " + e);
+                          } finally {
+                              closeInterp();
+                          }
+                      }
+                  }).start();
+              }
+
+              private void runTile(ByteBuffer inBuf, ByteBuffer outBuf) throws Exception {
+                  try {
+                      inBuf.rewind();
+                      outBuf.rewind();
+                      interp.run(inBuf, outBuf);
+                  } catch (RuntimeException e) {
+                      if (!"gpu".equals(mode)) throw e;
+                      build(false);
+                      inBuf.rewind();
+                      outBuf.rewind();
+                      interp.run(inBuf, outBuf);
+                  }
+              }
+
+              private JSObject work(String b64, int scale) throws Exception {
+                  long t0 = System.currentTimeMillis();
+                  byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                  Bitmap src = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                  if (src == null) throw new Exception("bad image");
+                  final int W = src.getWidth(), H = src.getHeight();
+                  int[] px = new int[W * H];
+                  src.getPixels(px, 0, W, 0, 0, W, H);
+                  src.recycle();
+                  final int OW = W * scale, OH = H * scale;
+                  int[] out = new int[OW * OH];
+
+                  try { build(true); } catch (Throwable t) { build(false); }
+                  ByteBuffer inBuf = ByteBuffer.allocateDirect(IN * IN * 3 * 4).order(ByteOrder.nativeOrder());
+                  ByteBuffer outBuf = ByteBuffer.allocateDirect(OUT * OUT * 3 * 4).order(ByteOrder.nativeOrder());
+                  float[] arr = new float[OUT * OUT * 3];
+
+                  int tilesX = (W + CORE - 1) / CORE, tilesY = (H + CORE - 1) / CORE, total = tilesX * tilesY, done = 0;
+                  for (int ty = 0; ty < tilesY; ty++) {
+                      for (int tx = 0; tx < tilesX; tx++) {
+                          if (cancelled) throw new Exception("cancelled");
+                          int x0 = tx * CORE, y0 = ty * CORE;
+                          int cw = Math.min(CORE, W - x0), ch = Math.min(CORE, H - y0);
+                          inBuf.rewind();
+                          for (int yy = 0; yy < IN; yy++) {
+                              int sy = clamp(y0 - PAD + yy, 0, H - 1);
+                              for (int xx = 0; xx < IN; xx++) {
+                                  int sx = clamp(x0 - PAD + xx, 0, W - 1);
+                                  int p = px[sy * W + sx];
+                                  inBuf.putFloat((p >> 16) & 0xFF);
+                                  inBuf.putFloat((p >> 8) & 0xFF);
+                                  inBuf.putFloat(p & 0xFF);
+                              }
+                          }
+                          runTile(inBuf, outBuf);
+                          outBuf.rewind();
+                          outBuf.asFloatBuffer().get(arr);
+
+                          int tw = cw * 4, th = ch * 4;
+                          int[] tile = new int[tw * th];
+                          for (int yy = 0; yy < th; yy++) {
+                              int oy = PAD * 4 + yy;
+                              for (int xx = 0; xx < tw; xx++) {
+                                  int i = (oy * OUT + PAD * 4 + xx) * 3;
+                                  tile[yy * tw + xx] = 0xFF000000 | (c8(arr[i]) << 16) | (c8(arr[i + 1]) << 8) | c8(arr[i + 2]);
+                              }
+                          }
+                          int dw = cw * scale, dh = ch * scale;
+                          int[] dst;
+                          if (scale == 4) {
+                              dst = tile;
+                          } else {
+                              Bitmap tb = Bitmap.createBitmap(tile, tw, th, Bitmap.Config.ARGB_8888);
+                              Bitmap sb = Bitmap.createScaledBitmap(tb, dw, dh, true);
+                              dst = new int[dw * dh];
+                              sb.getPixels(dst, 0, dw, 0, 0, dw, dh);
+                              if (sb != tb) sb.recycle();
+                              tb.recycle();
+                          }
+                          for (int yy = 0; yy < dh; yy++) {
+                              System.arraycopy(dst, yy * dw, out, (y0 * scale + yy) * OW + x0 * scale, dw);
+                          }
+                          done++;
+                          JSObject ev = new JSObject();
+                          ev.put("p", (double) done / total);
+                          notifyListeners("progress", ev);
+                      }
+                  }
+                  closeInterp();
+
+                  Bitmap ob = Bitmap.createBitmap(out, OW, OH, Bitmap.Config.ARGB_8888);
+                  File dir = getContext().getCacheDir();
+                  File[] old = dir.listFiles();
+                  if (old != null) for (File f : old) if (f.getName().startsWith("enh-")) f.delete();
+                  File f = new File(dir, "enh-" + System.currentTimeMillis() + ".png");
+                  FileOutputStream fos = new FileOutputStream(f);
+                  ob.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                  fos.close();
+                  ob.recycle();
+
+                  JSObject r = new JSObject();
+                  r.put("path", Uri.fromFile(f).toString());
+                  r.put("w", OW);
+                  r.put("h", OH);
+                  r.put("mode", mode);
+                  r.put("ms", System.currentTimeMillis() - t0);
+                  return r;
+              }
+          }
+          JAVA
+          sed -i "s/__PKG__/$PKG/" "$DIR/MainActivity.java" "$DIR/EnhancePlugin.java"
+          cat >> android-app/android/app/build.gradle <<EOF
+
+          dependencies {
+              implementation 'org.tensorflow:tensorflow-lite:2.14.0'
+              implementation 'org.tensorflow:tensorflow-lite-gpu:2.14.0'
+              implementation 'org.tensorflow:tensorflow-lite-gpu-api:2.14.0'
+          }
+          EOF
+
+      - name: Build APK (with Turbo)
+        id: b1
+        if: steps.plug.outcome == 'success'
+        continue-on-error: true
         working-directory: android-app/android
         run: ./gradlew assembleDebug
+
+      # FALLBACK: standard APK if anything in the native part failed
+      - name: Build APK (standard fallback)
+        if: steps.b1.outcome != 'success'
+        run: |
+          D=android-app/android/app
+          cp $D/build.gradle.base $D/build.gradle
+          MA=$(cat /tmp/MA.path)
+          cp /tmp/MainActivity.base "$MA"
+          rm -f "$(dirname "$MA")/EnhancePlugin.java" $D/src/main/assets/esrgan.tflite
+          cd android-app/android && ./gradlew assembleDebug
+
       - id: v
         run: echo "V=$(node -p "require('./web/version.json').version")" >> $GITHUB_OUTPUT
       - run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk Hawwil.apk
+      - name: Show signing fingerprint
+        run: keytool -printcert -jarfile Hawwil.apk | grep -E "SHA256|Owner"
       - name: Publish to Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.V }}
-          name: Hawwil v${{ steps.v.outputs.V }}
-          body: "Windows: Hawwil Setup (installer) or Hawwil (portable). Android: Hawwil.apk"
+          name: Hawwil v${{ steps.v.outputs.V }} (experimental)
+          body: "Experimental. Android build: ${{ steps.b1.outcome == 'success' && 'includes native Turbo AI enhance' || 'standard (Turbo could not be built)' }}. Windows: Hawwil Setup (installer) or Hawwil (portable). Android: Hawwil.apk"
           make_latest: true
           files: Hawwil.apk
