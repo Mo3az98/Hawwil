@@ -1,12 +1,12 @@
 {
   "name": "hawwil",
   "productName": "حوّل",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "حوّل (Hawwil): تحويل الملفات وأدواتها بعجلة سريعة",
   "main": "main.js",
   "scripts": {
-    "start": "node prepare.js && electron .",
-    "dist": "node prepare.js && electron-builder --win portable nsis"
+    "start": "node setversion.js && node prepare.js && electron .",
+    "dist": "node setversion.js && node prepare.js && electron-builder --win portable nsis"
   },
   "build": {
     "appId": "app.hawwil.desktop",
