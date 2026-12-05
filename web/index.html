@@ -389,7 +389,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const store={get(k,d){try{return localStorage.getItem('hawwil.'+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem('hawwil.'+k,v)}catch(e){}}};
 const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||'');
 const LOGO_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="64 60 384 388"><defs><clipPath id="mkc"><rect width="512" height="512" rx="116"/></clipPath><linearGradient id="mkbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9ee"/><stop offset="1" stop-color="#f7e3c4"/></linearGradient><linearGradient id="mkring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb04f"/><stop offset=".55" stop-color="#ef6b2c"/><stop offset="1" stop-color="#b8321a"/></linearGradient><linearGradient id="mkpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fbe9cf"/></linearGradient><radialGradient id="mkorb" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#d9531d"/></radialGradient><filter id="mksh" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#b8481a" flood-opacity=".35"/></filter><filter id="mksh2" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#8a3a12" flood-opacity=".3"/></filter></defs><g><path d="M352.4 141.1A150 150 0 1 1 181.0 126.1" stroke="url(#mkring)" stroke-width="60" fill="none" stroke-linecap="round" filter="url(#mksh)"/><g filter="url(#mksh2)"><path d="M208 174H276L322 220V324a18 18 0 0 1 -18 18H208a18 18 0 0 1 -18 -18V192a18 18 0 0 1 18 -18Z" fill="url(#mkpg)" stroke="#efcb9a" stroke-width="2"/><path d="M276 174V206a14 14 0 0 0 14 14H322Z" fill="#f2c88f"/></g><rect x="212" y="236" width="80" height="11" rx="5.5" fill="#ef6b2c"/><rect x="212" y="260" width="92" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="284" width="68" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="308" width="48" height="11" rx="5.5" fill="#f6cfa6"/><circle cx="269.1" cy="106.6" r="28" fill="url(#mkorb)" filter="url(#mksh)"/></g></svg>';
-const VERSION='2.3.1',REPO='Mo3az98/Hawwil';
+const VERSION='2.4.0',REPO='Mo3az98/Hawwil';
 const TOUCH=matchMedia('(hover:none)').matches;
 
 /* ---------- i18n ---------- */
@@ -1190,6 +1190,8 @@ function openPicker(files){
 const ENH={file:null,scale:2,busy:false,msg:'',err:'',res:null};
 const ENH_LIBS={tf:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',up:'https://cdn.jsdelivr.net/npm/upscaler@1.0.0-beta.19/dist/browser/umd/upscaler.min.js'};
 /* ENHANCE WORKER: run the AI in a background thread so the app never freezes; falls back to the main thread */
+/* ENHANCE MESSAGE: keeps the numbers left-to-right inside Arabic text */
+function enhMsg(turbo,p,eta){const n=Math.round(p*100);return tr(`${turbo?'تحسين بالذكاء الاصطناعي':'جارٍ التحسين'} ⁦${n}%⁩${eta?` · باقي ⁦~${eta} ث⁩`:''}`,`${turbo?'AI enhance':'Enhancing'} ${n}%${eta?` · ~${eta}s left`:''}`)}
 function enhCancel(){ENH.cancel=true;try{ENH.stop&&ENH.stop()}catch(e){}}
 document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#cx'))enhCancel()});
 function enhWorker(c,scale,mUrl,onP){
@@ -1207,7 +1209,7 @@ function enhWorker(c,scale,mUrl,onP){
       w.onerror=ev=>fail(new Error((ev&&ev.message)||'worker error'));
       w.onmessage=ev=>{const m=ev.data||{};
         if(m.be){clearTimeout(to);if(m.be!=='webgl')return fail(new Error('no webgl in worker'));onP(tr('جارٍ تحميل النموذج…','Loading the model…'))}
-        else if(m.p!==undefined){const s=(Date.now()-t0)/1000,eta=m.p>0.04?Math.round(s*(1-m.p)/m.p):0;onP(tr('جارٍ التحسين ','Enhancing ')+Math.round(m.p*100)+'%'+(eta?` · ~${eta}${tr('ث','s')}`:''))}
+        else if(m.p!==undefined){const s=(Date.now()-t0)/1000,eta=m.p>0.04?Math.round(s*(1-m.p)/m.p):0;onP(enhMsg(false,m.p,eta))}
         else if(m.err)fail(new Error(m.err));
         else if(m.done){if(fin)return;fin=true;end();
           const oc=document.createElement('canvas');oc.width=m.w;oc.height=m.h;oc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.buf),m.w,m.h),0,0);
@@ -1221,10 +1223,10 @@ async function enhNative(c,scale,onP){
   if(!E)throw new Error('UNIMPLEMENTED: Enhance plugin missing');
   await E.info();
   const t0=Date.now();
-  let h=null;try{h=await E.addListener('progress',ev=>{const p=(ev&&ev.p)||0,s=(Date.now()-t0)/1000,eta=p>0.03?Math.round(s*(1-p)/p):0;onP(tr('تحسين Turbo ','Turbo enhance ')+Math.round(p*100)+'%'+(eta?` · ~${eta}${tr('ث','s')}`:''))})}catch(e){console.warn('no progress events',e)}
+  let h=null;try{h=await E.addListener('progress',ev=>{const p=(ev&&ev.p)||0,s=(Date.now()-t0)/1000,eta=p>0.03?Math.round(s*(1-p)/p):0;onP(enhMsg(true,p,eta))})}catch(e){console.warn('no progress events',e)}
   ENH.stop=()=>{try{E.cancel()}catch(e){}};
   try{
-    onP(tr('جارٍ تجهيز Turbo…','Preparing Turbo…'));
+    onP(tr('جارٍ تجهيز Real-ESRGAN…','Preparing Real-ESRGAN…'));
     const b64=c.toDataURL('image/png').split(',')[1];
     const r=await E.enhance({image:b64,scale});
     const resp=await fetch(Capacitor.convertFileSrc(r.path));
@@ -1237,13 +1239,13 @@ async function enhanceRun(f,scale,onP){
   ENH.cancel=false;
   if(isCap()){
     try{
-      let c=await loadCanvas(f);const lim=Math.sqrt(Math.min(7e5,8e6/(scale*scale))/(c.width*c.height));if(lim<1)c=scaleDown(c,Math.floor(Math.max(c.width,c.height)*lim));
+      let c=await loadCanvas(f);const lim=Math.sqrt(Math.min(5e5,8e6/(scale*scale))/(c.width*c.height));if(lim<1)c=scaleDown(c,Math.floor(Math.max(c.width,c.height)*lim));
       const o=await enhNative(c,scale,onP);
       return{blob:o.blob,w:c.width*scale,h:c.height*scale}
     }catch(e){
       if(ENH.cancel)throw e;
       const m=String((e&&e.message)||e);
-      if(!/UNIMPLEMENTED|implementation|not implemented|not available/i.test(m)){console.warn('turbo failed',e);toast(tr('تعذّر وضع Turbo: ','Turbo failed: ')+m)}
+      if(!/UNIMPLEMENTED|implementation|not implemented|not available/i.test(m)){console.warn('turbo failed',e);toast(tr('تعذّر وضع Real-ESRGAN: ','Real-ESRGAN failed: ')+m)}
     }
   }
   if(window.Worker&&window.OffscreenCanvas&&window.createImageBitmap){
@@ -1266,7 +1268,7 @@ async function enhanceRunMain(f,scale,onP){
   /* model-check: fail early with a clear message if the model file can't be downloaded */
   try{const rr=await fetch(mUrl);if(!rr.ok)throw new Error('http '+rr.status)}catch(e){throw new Error(tr('تعذّر تنزيل النموذج من الإنترنت','Could not download the model')+' ('+((e&&e.message)||e)+')')}
   const up=new Up({model:{path:mUrl,scale,modelType:'layers',inputRange:[0,255],outputRange:[0,255]}});
-  try{const out=await up.upscale(c,{patchSize:128,padding:2,progress:p=>{const s=(Date.now()-t0)/1000,eta=p>0.04?Math.round(s*(1-p)/p):0;onP(tr('جارٍ التحسين ','Enhancing ')+Math.round(p*100)+'%'+(eta?` · ~${eta}${tr('ث','s')}`:''))}});/* data-url-to-blob: decode by hand, because fetch() on data: URLs can be blocked in sandboxed pages */
+  try{const out=await up.upscale(c,{patchSize:128,padding:2,progress:p=>{const s=(Date.now()-t0)/1000,eta=p>0.04?Math.round(s*(1-p)/p):0;onP(enhMsg(false,p,eta))}});/* data-url-to-blob: decode by hand, because fetch() on data: URLs can be blocked in sandboxed pages */
     const bin=atob(String(out).split(',')[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const blob=new Blob([u8],{type:'image/png'});return{blob,w:c.width*scale,h:c.height*scale}}
   finally{try{up.dispose()}catch(e){}}}
 
@@ -1285,7 +1287,8 @@ function renderEnhance(w){
   const r=ENH.res&&ENH.res.fid===f.id?ENH.res:null;
   const stage=r?`<div class="ehstage"><img src="${r.url}" alt=""><div class="ehov"><img src="${f.url||''}" alt=""></div><div class="ehline"></div><div class="ehkn">↔</div><span class="ehtag" style="left:10px">${tr('قبل','Before')}</span><span class="ehtag" style="right:10px">${tr('بعد','After')}</span><input class="ehrg" type="range" min="0" max="100" value="50" aria-label="${tr('مقارنة قبل وبعد','Compare before and after')}"></div>`:`<div class="ehstage"><img src="${f.url||''}" alt=""></div>`;
   eh.innerHTML=stage+`<section class="panel"><div class="opt"><div style="min-width:0"><b dir="auto" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</b><span class="out" id="dm"></span></div><button class="btn" id="chg"${ENH.busy?' disabled':''}>${tr('تغيير','Change')}</button></div><div><div class="sub" style="margin-bottom:6px">${tr('مقدار التكبير','Scale')}</div><div class="seg3" id="sc">${[2,3,4].map(v=>`<button data-v="${v}" style="flex:1" class="${ENH.scale===v?'on':''}">×${v}</button>`).join('')}</div></div><button class="btn pri ehgo" id="go"${ENH.busy?' disabled':''}>${ENH.busy?tr('جارٍ التحسين…','Enhancing…'):r?tr('تحسين مرة ثانية','Enhance again'):tr('تحسين','Enhance')}</button>${ENH.busy?`<div class="ehbar"><i id="bar"></i></div><div class="sub" id="pr">${esc(ENH.msg)}</div><button class="btn" id="cx" style="align-self:flex-start">${tr('إلغاء','Cancel')}</button>`:''}<div class="errm" id="er">${esc(ENH.err||'')}</div>${r?`<div class="row"><button class="btn pri" id="sv" style="flex:1">${tr('حفظ في مساحة العمل','Save to workspace')}</button><button class="btn" id="dl" style="flex:1">${t('a_download')}</button></div>`:''}<p class="sub" style="font-size:13px">${tr('الصور الكبيرة تُصغّر تلقائياً قبل المعالجة عشان ما تخلص ذاكرة الجهاز، وكل ما زاد التكبير كان أبطأ.','Large images are shrunk before processing so the device does not run out of memory, and bigger scales are slower.')}</p></section>`;
-  let dim=null;const updDim=()=>{const d=eh.querySelector('#dm');if(d&&dim)d.textContent=`${dim[0]} × ${dim[1]}  →  ${dim[0]*ENH.scale} × ${dim[1]*ENH.scale}`};
+  let dim=null;const updDim=()=>{const d=eh.querySelector('#dm');if(d&&dim)/* SIZE LINE: arrow follows the reading direction */
+ d.textContent=`⁦${dim[0]} × ${dim[1]}⁩ ${tr('←','→')} ⁦${dim[0]*ENH.scale} × ${dim[1]*ENH.scale}⁩`};
   {const im=new Image();im.onload=()=>{dim=[im.naturalWidth,im.naturalHeight];updDim()};im.src=f.url||''}
   eh.querySelector('#sc').onclick=e=>{const b=e.target.closest('button');if(!b)return;ENH.scale=+b.dataset.v;eh.querySelectorAll('#sc button').forEach(x=>x.classList.toggle('on',x===b));updDim()};
   eh.querySelector('#chg').onclick=()=>{ENH.file=null;ENH.res=null;ENH.err='';renderPage()};
