@@ -389,7 +389,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const store={get(k,d){try{return localStorage.getItem('hawwil.'+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem('hawwil.'+k,v)}catch(e){}}};
 const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||'');
 const LOGO_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="64 60 384 388"><defs><clipPath id="mkc"><rect width="512" height="512" rx="116"/></clipPath><linearGradient id="mkbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9ee"/><stop offset="1" stop-color="#f7e3c4"/></linearGradient><linearGradient id="mkring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb04f"/><stop offset=".55" stop-color="#ef6b2c"/><stop offset="1" stop-color="#b8321a"/></linearGradient><linearGradient id="mkpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fbe9cf"/></linearGradient><radialGradient id="mkorb" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#d9531d"/></radialGradient><filter id="mksh" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#b8481a" flood-opacity=".35"/></filter><filter id="mksh2" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#8a3a12" flood-opacity=".3"/></filter></defs><g><path d="M352.4 141.1A150 150 0 1 1 181.0 126.1" stroke="url(#mkring)" stroke-width="60" fill="none" stroke-linecap="round" filter="url(#mksh)"/><g filter="url(#mksh2)"><path d="M208 174H276L322 220V324a18 18 0 0 1 -18 18H208a18 18 0 0 1 -18 -18V192a18 18 0 0 1 18 -18Z" fill="url(#mkpg)" stroke="#efcb9a" stroke-width="2"/><path d="M276 174V206a14 14 0 0 0 14 14H322Z" fill="#f2c88f"/></g><rect x="212" y="236" width="80" height="11" rx="5.5" fill="#ef6b2c"/><rect x="212" y="260" width="92" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="284" width="68" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="308" width="48" height="11" rx="5.5" fill="#f6cfa6"/><circle cx="269.1" cy="106.6" r="28" fill="url(#mkorb)" filter="url(#mksh)"/></g></svg>';
-const VERSION='2.0.0',REPO='Mo3az98/Hawwil';
+const VERSION='2.0.1',REPO='Mo3az98/Hawwil';
 const TOUCH=matchMedia('(hover:none)').matches;
 
 /* ---------- i18n ---------- */
@@ -1149,7 +1149,10 @@ function openScan(){
       r.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='rm')pages.splice(i,1);if(a==='up'&&i>0)[pages[i-1],pages[i]]=[pages[i],pages[i-1]];if(a==='down'&&i<pages.length-1)[pages[i+1],pages[i]]=[pages[i],pages[i+1]];draw()};
       sl.append(r)});
     ok.disabled=!pages.length};
-  const pick=cam=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=!cam;/* camera: no capture attr, the system chooser offers Camera itself and works inside sandboxed views */
+  /* SCAN: native camera in the APK */
+  const pick=async cam=>{
+    if(cam&&isCap()&&window.Capacitor.Plugins&&Capacitor.Plugins.Camera){er.textContent='';try{const ph=await Capacitor.Plugins.Camera.getPhoto({quality:92,resultType:'uri',source:'CAMERA',saveToGallery:false,correctOrientation:true});const bl=await (await fetch(ph.webPath)).blob();pages.push(scaleDown(await loadCanvas({blob:bl,ext:'jpg'}),2000));draw()}catch(e){if(!/cancel|dismiss/i.test(String((e&&e.message)||e)))er.textContent=t('t_imgf')}return}
+    const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=!cam;/* camera: no capture attr, the system chooser offers Camera itself and works inside sandboxed views */
     inp.onchange=async()=>{er.textContent='';for(const file of inp.files){try{pages.push(scaleDown(await loadCanvas({blob:file,ext:extOf(file.name)}),2000))}catch(e){er.textContent=t('t_imgf')}}draw()};inp.click()};
   sh.querySelector('#cam').onclick=()=>pick(true);sh.querySelector('#gal').onclick=()=>pick(false);sh.querySelector('#no').onclick=closeModal;
   ok.onclick=async()=>{const list=pages.slice(),m=mode;closeModal();toast(t('soon'));
