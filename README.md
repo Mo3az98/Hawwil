@@ -2,7 +2,7 @@
 
 **العربية** | [English](#english)
 
-تطبيق عجلة الملفات: اسحب ملفاً وأفلته على الخيار لتحويله أو تعديله أو تثبيته. عربي/إنجليزي، فاتح/داكن. الملفات تبقى محفوظة داخل التطبيق، وكل المعالجة على جهازك بدون رفع لأي خادم.
+تطبيق لتحويل الملفات وتعديلها وعرضها وتنظيمها على جهازك عبر قائمة أوامر سريعة: اختر الملف ثم الخيار المناسب. عربي/إنجليزي، فاتح/داكن. الملفات تبقى محفوظة داخل التطبيق، وكل المعالجة على جهازك بدون رفع لأي خادم.
 
 ## المزايا
 - **تحويل** الصور وPDF والصوت والفيديو والنص.
@@ -34,7 +34,7 @@
 
 [العربية](#حوّل-hawwil) | **English**
 
-A file-wheel app: drag a file and drop it on an option to convert it, edit it, or pin it. Arabic/English, light/dark. Your files stay saved inside the app, and everything is processed on your device with nothing uploaded to any server.
+An app to convert, edit, view and organize your files on your device through a quick command menu: pick a file, then pick an option. Arabic/English, light/dark. Your files stay saved inside the app, and everything is processed on your device with nothing uploaded to any server.
 
 ## Features
 - **Convert** images, PDF, audio, video and text.
