@@ -1,5 +1,5 @@
-<!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#b5651d"></head><body><title>حوّل</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>حوّل</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <style>
@@ -72,7 +72,7 @@ h2{font:600 17px/1.4 var(--f);margin:0}
 .btn.dng{color:var(--danger)}
 kbd{font:500 12px var(--mono);background:var(--surface);border:1px solid var(--line2);border-bottom-width:2px;border-radius:7px;padding:0 7px;direction:ltr;display:inline-block;color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
-.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 8px 10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;touch-action:pan-y;transition:border-color .15s;min-width:0}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 8px 10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;touch-action:pan-y;transition:border-color .15s;min-width:0}
 .card:hover{border-color:var(--accent)}
 .card.dragging{opacity:.35}
 .card.fresh{animation:fresh 2.4s ease-out}
@@ -279,6 +279,85 @@ img,svg{-webkit-user-drag:none}
 .tmf .acts{display:flex;gap:10px;flex-wrap:wrap}.tmf .btn{min-height:44px;height:auto;padding:8px 22px;line-height:1.3;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.tmf .btn[disabled]{opacity:.45;cursor:not-allowed}
 .tmdec{padding:34px 22px;text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center}.tmdec p{margin:0;font-size:16px;font-weight:500}
 @media (max-width:560px){.tmf .acts{flex-direction:column}.tmf .btn{width:100%}.tmchk{line-height:1.5}}
+/* merge-split: styles for the merge list, page chips and messages */
+.mgl{display:flex;flex-direction:column;gap:8px}
+.mgi{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.mgi.av{background:transparent}
+.mgi .no{font:600 12px var(--mono);color:var(--accent);width:22px;text-align:center;flex:none}
+.mgi .ic{width:34px;height:34px;border-radius:8px;background:var(--surface);display:grid;place-items:center;color:var(--mute);overflow:hidden;flex:none}
+.mgi .ic img{width:100%;height:100%;object-fit:cover}.mgi .ic svg{width:18px;height:18px}
+.mgi .nm{flex:1;min-width:0}.mgi .nm b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}.mgi .nm span{font-size:12px;color:var(--mute)}
+.mgi .ib{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--mute);border:1px solid var(--line);flex:none}
+.mgi .ib:hover:not([disabled]){background:var(--accent-soft);color:var(--accent)}.mgi .ib[disabled]{opacity:.3;cursor:default}.mgi .ib svg{width:16px;height:16px}
+.mgm{color:var(--mute);font-size:14px;padding:6px 2px;margin:0}
+.pgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:190px;overflow:auto;direction:ltr}
+.pgc{height:38px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);font:500 13px var(--mono)}
+.pgc.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.errm{color:var(--danger);font-size:13px;min-height:20px}
+/* v1.2: select mode, drag handle, page thumbnails, page manager, watermark preview */
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.chk{position:absolute;bottom:58px;inset-inline-end:14px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);background:var(--surface);display:grid;place-items:center;color:transparent}
+.chk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.chk svg{width:14px;height:14px}
+.selbar{position:fixed;inset-inline:12px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:70;max-width:560px;margin:0 auto;display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line2);border-radius:18px;padding:8px 10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.selbar .sn{flex:1;font-weight:600;padding-inline:6px}
+@media (max-width:760px){.selbar{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
+.mgi .gr{cursor:grab;touch-action:none;border-radius:8px;background:var(--accent-soft);height:30px;display:grid;place-items:center;width:28px}
+.mgi.dr{border-color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.pgs{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));max-height:260px}
+.pgc{height:auto;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pgc canvas{max-width:100%;height:auto;border-radius:3px;background:#fff;pointer-events:none}
+.pml{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;max-height:52vh;overflow:auto}
+.pmc{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.pth{width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;background:var(--surface);border-radius:8px}
+.pth canvas{max-width:100%;max-height:100%;background:#fff;transition:transform .15s}
+.pmc .pn{font:600 12px var(--mono);color:var(--mute)}
+.pmc .pb{display:flex;gap:4px}
+.pmc .pb button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute)}
+.pmc .pb button:hover:not([disabled]){background:var(--accent-soft);color:var(--accent)}.pmc .pb button[disabled]{opacity:.3;cursor:default}.pmc .pb svg{width:15px;height:15px}
+.wmprev{max-width:100%;max-height:34vh;border-radius:8px;align-self:center;background:#fff}
+/* picker: bottom sheet (touch) and command palette (desktop) */
+.mo.bs{place-items:end center;padding:0}
+.sheet.bsh{border-radius:18px 18px 0 0;width:min(560px,100%);max-height:80%;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));animation:pop .15s ease-out}
+.pkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pkt{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;min-height:72px;text-align:center}
+.pkt svg{width:22px;height:22px}.pkt:active{background:var(--accent-soft)}
+.mo.pal{place-items:start center;padding-top:12vh}
+.sheet.palh{width:min(560px,100%);max-height:70vh;gap:10px;padding:12px;animation:pop .15s ease-out}
+.pkh{font-weight:600;padding:2px 6px;display:flex;justify-content:space-between;gap:10px}.pkh b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext}.pkh span{color:var(--mute);font-weight:400;font-size:13px;white-space:nowrap}
+.pkl{overflow:auto;display:flex;flex-direction:column;gap:2px;max-height:48vh}
+.pkr{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;text-align:start;width:100%}
+.pkr svg{width:18px;height:18px;opacity:.85}.pkr .gl{margin-inline-start:auto;font-size:12px;color:var(--mute)}
+.pkr.on{background:var(--accent);color:var(--accent-ink)}.pkr.on .gl{color:var(--accent-ink)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+/* home-tiles: quick action tiles replacing the hero card */
+.tiles{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;text-align:start;min-height:96px;transition:border-color .15s,transform .1s}
+.tile:hover{border-color:var(--accent)}.tile:active{transform:scale(.98)}
+.tile svg{width:24px;height:24px;color:var(--accent)}
+.tile b{font-weight:600}.tile small{display:block;font-size:13px;font-weight:400;opacity:.85}
+.tile.big{flex-direction:row;align-items:center;gap:14px;background:var(--accent);color:var(--accent-ink);border:2px dashed rgba(0,0,0,.3)}
+.tile.big svg{color:var(--accent-ink);width:30px;height:30px}
+.fh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fh .btn{padding:5px 14px;font-size:13px}
+.tiles.two{grid-template-columns:2fr 1fr}
+/* enhance-ui: picker strip, drop tile, preview stage, before/after slider, progress bar */
+.ehs{display:flex;gap:10px;overflow:auto;padding-bottom:4px}
+.ehs .th{flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden;border:2px solid transparent;background:var(--surface2);padding:0;display:grid;place-items:center}
+.ehs .th img{width:100%;height:100%;object-fit:cover}.ehs .th:hover{border-color:var(--accent)}
+.ehdrop{border:2px dashed var(--line2);border-radius:18px;padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:var(--accent-soft);width:100%}
+.ehdrop svg{width:34px;height:34px;color:var(--accent)}.ehdrop:hover{border-color:var(--accent)}
+.ehstage{position:relative;direction:ltr;border-radius:14px;overflow:hidden;background:var(--surface2);line-height:0}
+.ehstage>img{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;margin:0 auto}
+.ehov{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+.ehov img{display:block;width:100%;height:100%;object-fit:contain}
+.ehline{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;transform:translateX(-1px);pointer-events:none}
+.ehkn{position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.4);font:600 16px/1 var(--f)}
+.ehrg{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.ehtag{position:absolute;top:10px;font:500 12px var(--f);background:rgba(0,0,0,.55);color:#fff;border-radius:8px;padding:1px 10px;line-height:1.6;pointer-events:none}
+.ehbar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.ehbar i{display:block;height:100%;width:3%;background:var(--accent);border-radius:99px;transition:width .2s}
+.ehgo{width:100%;min-height:48px;font-size:16px}
+@media (max-width:560px){.tiles{grid-template-columns:1fr 1fr}.tile.big{grid-column:span 2}}
 </style>
 
 <div class="app" id="app">
@@ -310,57 +389,57 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const store={get(k,d){try{return localStorage.getItem('hawwil.'+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem('hawwil.'+k,v)}catch(e){}}};
 const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||'');
 const LOGO_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="64 60 384 388"><defs><clipPath id="mkc"><rect width="512" height="512" rx="116"/></clipPath><linearGradient id="mkbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9ee"/><stop offset="1" stop-color="#f7e3c4"/></linearGradient><linearGradient id="mkring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb04f"/><stop offset=".55" stop-color="#ef6b2c"/><stop offset="1" stop-color="#b8321a"/></linearGradient><linearGradient id="mkpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fbe9cf"/></linearGradient><radialGradient id="mkorb" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#d9531d"/></radialGradient><filter id="mksh" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#b8481a" flood-opacity=".35"/></filter><filter id="mksh2" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#8a3a12" flood-opacity=".3"/></filter></defs><g><path d="M352.4 141.1A150 150 0 1 1 181.0 126.1" stroke="url(#mkring)" stroke-width="60" fill="none" stroke-linecap="round" filter="url(#mksh)"/><g filter="url(#mksh2)"><path d="M208 174H276L322 220V324a18 18 0 0 1 -18 18H208a18 18 0 0 1 -18 -18V192a18 18 0 0 1 18 -18Z" fill="url(#mkpg)" stroke="#efcb9a" stroke-width="2"/><path d="M276 174V206a14 14 0 0 0 14 14H322Z" fill="#f2c88f"/></g><rect x="212" y="236" width="80" height="11" rx="5.5" fill="#ef6b2c"/><rect x="212" y="260" width="92" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="284" width="68" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="308" width="48" height="11" rx="5.5" fill="#f6cfa6"/><circle cx="269.1" cy="106.6" r="28" fill="url(#mkorb)" filter="url(#mksh)"/></g></svg>';
-const VERSION='1.0.0',REPO='Mo3az98/Hawwil';
+const VERSION='2.0.0',REPO='Mo3az98/Hawwil';
 const TOUCH=matchMedia('(hover:none)').matches;
 
 /* ---------- i18n ---------- */
 const T={
-ar:{app:'حوّل',beta:'نسخة تجريبية',nav_home:'الرئيسية',nav_shelf:'الرف',nav_settings:'الإعدادات',nav_help:'كيف يعمل',grp_nav:'التنقل',grp_app:'التطبيق',ver:'الإصدار 1.0.0',
+ar:{app:'حوّل',c_merge:'دمج',c_split:'فصل',mg_btn:'دمج ملفات',mg_t:'دمج الملفات',mg_d:'رتّب الملفات بالأسهم وتنضم بنفس الترتيب في ملف واحد. ملفات PDF والصور والنصوص تطلع في PDF (الصور تنحط كصفحات حسب مكانها)، والصوت يطلع WAV.',mg_sel:'الملفات المختارة',mg_empty:'ما اخترت ملفات بعد. أضف من القائمة تحت.',mg_avail:'ملفات متاحة للإضافة',mg_name:'اسم الملف الناتج',mg_do:'دمج في ملف واحد',mg_min:'اختر ملفين على الأقل',mg_done:'تم الدمج في ملف واحد',sp_t:'فصل صفحات PDF',sp_d:'الملف فيه {0} صفحة. اضغط على الصفحات أو اكتب نطاقات بينها فاصلة، وكل نطاق يطلع في ملف مستقل.',sp_load:'جارٍ قراءة الملف…',sp_ph:'فصل…',sp_do:'فصل في ملفات',sp_each:'كل صفحة وحدها',sp_info:'عدد الملفات الناتجة: {0}',sp_err_fmt:'اكتب النطاقات مثل: 1-3, 6, 8-10',sp_err_range:'الصفحات لازم تكون بين 1 و{0}',sp_err_order:'بداية النطاق أكبر من نهايته',sp_done:'تم الفصل، والملفات الجديدة جنب الأصلي',beta:'نسخة تجريبية',nav_enhance:'تحسين',nav_home:'الرئيسية',nav_shelf:'الرف',nav_settings:'الإعدادات',nav_help:'كيف يعمل',grp_nav:'التنقل',grp_app:'التطبيق',ver:'الإصدار 1.0.0',
  convert:'تحويل',tools:'أدوات',actions:'إجراءات',
  k_image:'صورة',k_pdf:'ملف PDF',k_audio:'صوت',k_video:'فيديو',k_text:'نص',k_other:'ملف',
  home_t:'مساحة العمل',home_s:'ملفاتك هنا. كل تحويل أو أداة يطلع منها ملف جديد جنب الأصلي.',
- start_t:'ابدأ بملف',start_pc:'اسحب ملفاً من جهازك إلى هذه النافذة، ومرّره فوق «تحويل» أو «أدوات» أو «إجراءات» أعلى العجلة لتغيير الوضع، ثم أفلته على الخيار.',
- start_touch:'اضغط على أي ملف لتفتح العجلة، أو اضغط عليه مطولاً واسحبه إلى الخيار. غيّر الوضع من الأزرار أعلى العجلة.',
+ start_t:'ابدأ بملف',start_pc:'اسحب ملفاً من جهازك وأفلته في هذه النافذة فيُحفظ في التطبيق وتظهر قائمة الأوامر. اضغط على أي ملف لتفتحها، واكتب للبحث عن الأمر ثم Enter.',
+ start_touch:'اضغط على أي ملف لتفتح الخيارات، ثم اضغط على الأمر. بدّل بين تحويل وأدوات وإجراءات من التبويبات.',
  add:'اختر ملفات',none:'ما فيه ملفات بعد. اضغط «اختر ملفات» للبدء.',
  shelf_t:'الرف',shelf_s:'ملفات علّقتها لتبقى قريبة. اسحبها أو اضغط عليها مثل أي ملف.',shelf_none:'الرف فاضي. افتح «إجراءات» على أي ملف واختر تعليق.',
  set_t:'الإعدادات',s_theme:'المظهر',s_theme_d:'فاتح أو داكن أو حسب الجهاز',th_auto:'تلقائي',th_light:'فاتح',th_dark:'داكن',
- s_lang:'اللغة',s_lang_d:'لغة الواجهة واتجاهها',s_mode:'وضع العجلة الافتراضي',s_mode_d:'الوضع الذي يظهر عند السحب بدون ضغط مفتاح',
+ s_lang:'اللغة',s_lang_d:'لغة الواجهة واتجاهها',s_mode:'التبويب الافتراضي',s_mode_d:'التبويب الذي يفتح أولاً في ورقة الخيارات',
  s_clear:'مسح مساحة العمل',s_clear_d:'يحذف كل الملفات المحفوظة في التطبيق',clear:'مسح',s_top:'إبقاء النافذة فوق الكل',s_top_d:'تبقى النافذة ظاهرة فوق بقية النوافذ',s_top_on:'مثبّتة',s_top_off:'غير مثبّتة',
- help_t:'كيف يعمل',help_s:'ثلاث عجلات: تحويل وأدوات وإجراءات.',
- h_c:'عجلة التحويل',h_c_d:'صور، PDF، صوت، فيديو، نص. اختر الصيغة الجديدة فيطلع ملف جديد.',
- h_t:'عجلة الأدوات',h_t_d:'قص، ضغط، تدوير، قلب، تغيير الحجم، وحذف بيانات الصورة.',
- h_a:'عجلة الإجراءات',h_a_d:'تعليق على الرف، نسخ، مشاركة، تنزيل، إعادة تسمية، حذف.',
+ help_t:'كيف يعمل',help_s:'ثلاثة أقسام: تحويل وأدوات وإجراءات.',
+ h_c:'قسم التحويل',h_c_d:'صور، PDF، صوت، فيديو، نص. اختر الصيغة الجديدة فيطلع ملف جديد.',
+ h_t:'قسم الأدوات',h_t_d:'للصور: قص وضغط وتدوير وقلب وتغيير الحجم وحذف البيانات ودمج في PDF وتحسين بالذكاء الاصطناعي. لملفات PDF: فصل ودمج وإدارة الصفحات وترقيم وضغط. للصوت: رفع الصوت وضغط ودمج. ويظهر لك فقط ما يناسب نوع الملف.',
+ h_a:'قسم الإجراءات',h_a_d:'عرض، تعليق على الرف، نسخ، مشاركة، تنزيل، ضغط في ZIP، إعادة تسمية، حذف.',
  d_title:'شاهد الطريقة',d_pc:'حاسوب',d_mobile:'جوال',m1:'اضغط على الملف لتفتح العجلة',m2:'اختر الوضع من أعلى العجلة',m3:'اضغط على الخيار',m1h:'اضغط مطولاً على الملف',m2h:'مرّره فوق الوضع المطلوب',m3h:'ارفع إصبعك',d1:'اسحب أي ملف',d2_convert:'اضغط {0} للتحويل',d2_tools:'اضغط {0} للأدوات',d2_actions:'اضغط {0} للإجراءات',d3:'أفلته على الخيار',d4_convert:'يطلع ملف جديد جنب الأصلي',d4_tools:'تُنفّذ الأداة ويطلع ملف جديد',d4_actions:'يتم الإجراء مباشرة',
- h_note:'كل المعالجة تتم داخل جهازك، والملفات ما تُرفع لأي مكان وتبقى محفوظة داخل التطبيق حتى تحذفها. بعض الصيغ (PDF إلى صور، MP3، HEIC) تحتاج تحميل مكتبة صغيرة عند أول استخدام.',
+ h_note:'كل المعالجة تتم داخل جهازك، والملفات ما تُرفع لأي مكان وتبقى محفوظة داخل التطبيق حتى تحذفها. بعض الصيغ (PDF إلى صور، MP3، HEIC) تحتاج تحميل مكتبة صغيرة عند أول استخدام، وتبويب «تحسين» يحمّل محرك الذكاء الاصطناعي ونموذجه. تلميح: اضغط مطولاً على أي ملف لتحديده، ثم اختر عدة ملفات واضغط «الخيارات».',
  sample:'نموذج',files_n:'{0} ملفات',ph:'إلى {0}',soon:'لحظات…',
  w_none_t:'لا أدوات لهذا النوع',w_none_c:'لا تحويل لهذا النوع',
  c_crop:'قص',c_compress:'ضغط',c_rotate:'تدوير',c_flip:'قلب',c_resize:'الحجم',c_strip:'بدون بيانات',c_normalize:'رفع الصوت',c_mp3c:'ضغط MP3',c_frame:'لقطة',c_audio:'الصوت MP3',
- a_view:'عرض',g_look:'المظهر واللغة',g_win:'النافذة',g_data:'البيانات',g_about:'حول التطبيق',upd_v:'الإصدار الحالي',view:'عرض',terms_t:'الشروط والأحكام',terms_d:'اقرأ شروط الاستخدام وكيف نتعامل مع ملفاتك',clear_confirm:'اضغط مرة ثانية للتأكيد',tm_sub:'آخر تحديث: ',tm_date:'19 أكتوبر 2026',tm_agree:'قرأت الشروط والأحكام وأوافق عليها',tm_accept:'أوافق وأبدأ',tm_decline:'لا أوافق',tm_declined:'لا يمكن استخدام التطبيق دون الموافقة على الشروط والأحكام.',tm_review:'مراجعة الشروط',tm_close:'إغلاق التطبيق',tm_back:'رجوع',tm1_t:'١. القبول',tm1:'باستخدامك تطبيق «حوّل» فإنك توافق على هذه الشروط والأحكام. إذا لم توافق عليها فلا تستخدم التطبيق.',tm2_t:'٢. وصف التطبيق',tm2:'«حوّل» أداة لتحويل الملفات وتعديلها وعرضها وتنظيمها على جهازك عبر عجلة سريعة، وتشمل الصور وملفات PDF والنصوص والصوت والفيديو.',tm3_t:'٣. الخصوصية ومعالجة الملفات',tm3:'تتم معالجة ملفاتك كلها داخل جهازك، ولا تُرفع إلى أي خادم. تُحفظ الملفات التي تضيفها محليًا داخل التطبيق حتى تحذفها أو تمسح بيانات التطبيق. لا نجمع بياناتك الشخصية ولا نبيعها.',tm4_t:'٤. الاتصال بالإنترنت',tm4:'بعض الصيغ (مثل PDF إلى صور وMP3 وHEIC) تحمّل مكتبة صغيرة من خدمة خارجية عند أول استخدام، وزر التحقق من التحديث يتصل بموقع GitHub. لا تُرسل ملفاتك في أي من الحالتين.',tm5_t:'٥. مسؤولية المستخدم',tm5:'أنت المسؤول عن الملفات التي تعالجها وعن امتلاكك حقوقها. لا تستخدم التطبيق بما يخالف الأنظمة أو يعتدي على حقوق الآخرين.',tm6_t:'٦. عدم الضمان',tm6:'يُقدَّم التطبيق «كما هو» دون أي ضمان. قد تختلف جودة التحويل بحسب الملف، فاحتفظ بنسخة من ملفاتك المهمة قبل التعديل عليها.',tm7_t:'٧. حدود المسؤولية',tm7:'لا يتحمل مطوّر التطبيق مسؤولية أي فقد للبيانات أو ضرر ينتج عن استخدام التطبيق أو عدم القدرة على استخدامه، إلى أقصى حد يسمح به النظام.',tm8_t:'٨. الخطوط والمكتبات',tm8:'خط ثمانية والمكتبات مفتوحة المصدر المستخدمة في التطبيق مملوكة لأصحابها وتخضع لتراخيصها الخاصة.',tm9_t:'٩. التعديلات',tm9:'قد نحدّث هذه الشروط من وقت لآخر. وعند تغييرها تغييرًا جوهريًا سنطلب موافقتك عليها من جديد.',d2:'تظهر العجلة',d2m:'مرّره فوق «{0}» لتغيير الوضع',m2h2:'ثم اسحبه إلى الخيار',upd_t:'التحديثات',upd_d:'أنت تستخدم الإصدار {0}',upd_btn:'التحقق من التحديث',upd_checking:'جارٍ التحقق…',upd_none:'أنت على آخر إصدار',upd_new:'يتوفر إصدار {0}',upd_do:'تحديث',upd_fail:'تعذّر التحقق من التحديثات',upd_dl:'جارٍ تنزيل التحديث…',upd_apk:'سيبدأ تنزيل التحديث، ثبّته بعد انتهائه',upd_reload:'جارٍ تحديث الصفحة…',upd_na:'التحقق غير متاح هنا',v_fail:'تعذّر عرض هذا الملف',v_page:'صفحة {0} من {1}',a_pin:'تعليق',a_unpin:'إزالة',a_copy:'نسخ',a_share:'مشاركة',a_download:'تنزيل',a_rename:'اسم',a_delete:'حذف',
+ a_view:'عرض',g_look:'المظهر واللغة',g_win:'النافذة',g_data:'البيانات',g_about:'حول التطبيق',upd_v:'الإصدار الحالي',view:'عرض',terms_t:'الشروط والأحكام',terms_d:'اقرأ شروط الاستخدام وكيف نتعامل مع ملفاتك',clear_confirm:'اضغط مرة ثانية للتأكيد',tm_sub:'آخر تحديث: ',tm_date:'5 ديسمبر 2026',tm_agree:'قرأت الشروط والأحكام وأوافق عليها',tm_accept:'أوافق وأبدأ',tm_decline:'لا أوافق',tm_declined:'لا يمكن استخدام التطبيق دون الموافقة على الشروط والأحكام.',tm_review:'مراجعة الشروط',tm_close:'إغلاق التطبيق',tm_back:'رجوع',tm1_t:'١. القبول',tm1:'باستخدامك تطبيق «حوّل» فإنك توافق على هذه الشروط والأحكام. إذا لم توافق عليها فلا تستخدم التطبيق.',tm2_t:'٢. وصف التطبيق',tm2:'«حوّل» أداة لتحويل الملفات وتعديلها وعرضها وتنظيمها على جهازك عبر قائمة أوامر سريعة، وتشمل الصور وملفات PDF والنصوص والصوت والفيديو، مع الدمج والفصل والمسح وتحسين الصور.',tm3_t:'٣. الخصوصية ومعالجة الملفات',tm3:'تتم معالجة ملفاتك كلها داخل جهازك، ولا تُرفع إلى أي خادم. تُحفظ الملفات التي تضيفها محليًا داخل التطبيق حتى تحذفها أو تمسح بيانات التطبيق. لا نجمع بياناتك الشخصية ولا نبيعها.',tm4_t:'٤. الاتصال بالإنترنت',tm4:'بعض الصيغ (مثل PDF إلى صور وMP3 وHEIC) وتبويب «تحسين» (محرك TensorFlow.js ونموذج ذكاء اصطناعي) تحمّل مكتبات ونماذج من خدمة خارجية عند أول استخدام، وزر التحقق من التحديث يتصل بموقع GitHub. تتم المعالجة على جهازك ولا تُرسل ملفاتك في أي من الحالات.',tm5_t:'٥. مسؤولية المستخدم',tm5:'أنت المسؤول عن الملفات التي تعالجها وعن امتلاكك حقوقها. لا تستخدم التطبيق بما يخالف الأنظمة أو يعتدي على حقوق الآخرين.',tm6_t:'٦. عدم الضمان',tm6:'يُقدَّم التطبيق «كما هو» دون أي ضمان. قد تختلف جودة التحويل بحسب الملف، فاحتفظ بنسخة من ملفاتك المهمة قبل التعديل عليها.',tm7_t:'٧. حدود المسؤولية',tm7:'لا يتحمل مطوّر التطبيق مسؤولية أي فقد للبيانات أو ضرر ينتج عن استخدام التطبيق أو عدم القدرة على استخدامه، إلى أقصى حد يسمح به النظام.',tm8_t:'٨. الخطوط والمكتبات',tm8:'خط ثمانية والمكتبات مفتوحة المصدر المستخدمة في التطبيق مملوكة لأصحابها وتخضع لتراخيصها الخاصة.',tm9_t:'٩. التعديلات',tm9:'قد نحدّث هذه الشروط من وقت لآخر. وعند تغييرها تغييرًا جوهريًا سنطلب موافقتك عليها من جديد.',d2:'تظهر العجلة',d2m:'مرّره فوق «{0}» لتغيير الوضع',m2h2:'ثم اسحبه إلى الخيار',upd_t:'التحديثات',upd_d:'أنت تستخدم الإصدار {0}',upd_btn:'التحقق من التحديث',upd_checking:'جارٍ التحقق…',upd_none:'أنت على آخر إصدار',upd_new:'يتوفر إصدار {0}',upd_do:'تحديث',upd_fail:'تعذّر التحقق من التحديثات',upd_dl:'جارٍ تنزيل التحديث…',upd_apk:'سيبدأ تنزيل التحديث، ثبّته بعد انتهائه',upd_reload:'جارٍ تحديث الصفحة…',upd_na:'التحقق غير متاح هنا',v_fail:'تعذّر عرض هذا الملف',v_page:'صفحة {0} من {1}',a_pin:'تعليق',a_unpin:'إزالة',a_copy:'نسخ',a_share:'مشاركة',a_download:'تنزيل',a_rename:'اسم',a_delete:'حذف',
  t_na:'هذا الخيار غير متاح لهذا الملف',t_bad:'ما يناسب هذا الملف: {0}',t_fail:'تعذّر التنفيذ: {0}',t_del:'حُذف الملف',t_undo:'تراجع',t_pin:'عُلّق على الرف',t_unpin:'أُزيل من الرف',t_copied:'نُسخت الصورة',t_copyf:'النسخ غير متاح هنا، جرّب التنزيل',t_sharef:'المشاركة غير متاحة هنا',t_saved:'حُفظ الملف',t_zip:'حُفظ داخل ملف zip، لأن المتصفح ما يسمح بحفظ .{0} مباشرة',t_dl:'نُزّل الملف',t_savef:'تعذّر الحفظ',t_strip:'أُعيد حفظ الصورة بدون بيانات EXIF والموقع',t_lib:'تعذّر تحميل مكتبة التحويل، تأكد من الاتصال',t_imgf:'تعذّر قراءة الصورة',t_fmt:'الصيغة غير مدعومة في هذا المتصفح',t_vid:'تعذّر قراءة الفيديو',t_type:'نوع غير مدعوم',t_cleared:'مُسحت مساحة العمل',
  m_rename:'إعادة تسمية',m_save:'حفظ',m_cancel:'إلغاء',m_crop:'قص الصورة',m_crop_d:'اسحب الإطار أو زواياه. اختر نسبة جاهزة إن أردت.',m_free:'حر',
  m_resize:'تغيير الحجم',m_orig:'الأصلي {0} × {1}',m_comp:'ضغط الصورة',m_comp_png:'الصور PNG تُضغط بصيغة WebP مع الحفاظ على الشفافية.',m_comp_same:'تُضغط بنفس الصيغة.',m_q:'الجودة',m_dim:'الأبعاد',m_unsup:'غير مدعوم',
  smp_txt:'ملاحظات المناوبة\n\nالسادسة صباحاً: تسليم المناوبة وفحص أجهزة الجسر.\nالثامنة: تحديث الخريطة الملاحية وتسجيل الاتجاه والسرعة.\nالعاشرة: اتصال مع المرشد حول الدخول إلى الميناء.\n\nBridge watch notes: radar and AIS checked, visibility good, wind 12 knots from the north-west.'},
-en:{app:'Hawwil',beta:'Beta',nav_home:'Home',nav_shelf:'Shelf',nav_settings:'Settings',nav_help:'How it works',grp_nav:'Navigate',grp_app:'App',ver:'Version 1.0.0',
+en:{app:'Hawwil',c_merge:'Merge',c_split:'Split',mg_btn:'Merge files',mg_t:'Merge files',mg_d:'Order the files with the arrows and they are joined in that order. PDFs, images and text become one PDF (images are added as pages where they sit), and audio becomes a WAV.',mg_sel:'Selected files',mg_empty:'No files selected yet. Add from the list below.',mg_avail:'Files you can add',mg_name:'Output file name',mg_do:'Merge into one file',mg_min:'Pick at least two files',mg_done:'Merged into one file',sp_t:'Split PDF pages',sp_d:'This file has {0} pages. Tap pages or type ranges separated by commas, and each range becomes its own file.',sp_load:'Reading the file…',sp_ph:'Splitting…',sp_do:'Split into files',sp_each:'Each page alone',sp_info:'Files to create: {0}',sp_err_fmt:'Write ranges like: 1-3, 6, 8-10',sp_err_range:'Pages must be between 1 and {0}',sp_err_order:'A range starts after it ends',sp_done:'Split done, the new files are next to the original',beta:'Beta',nav_enhance:'Enhance',nav_home:'Home',nav_shelf:'Shelf',nav_settings:'Settings',nav_help:'How it works',grp_nav:'Navigate',grp_app:'App',ver:'Version 1.0.0',
  convert:'Convert',tools:'Tools',actions:'Actions',
  k_image:'Image',k_pdf:'PDF',k_audio:'Audio',k_video:'Video',k_text:'Text',k_other:'File',
  home_t:'Workspace',home_s:'Your files live here. Every conversion or tool creates a new file next to the original.',
- start_t:'Start with a file',start_pc:'Drag a file from your computer into this window, hover it over “Convert”, “Tools” or “Actions” above the wheel to switch mode, then drop it on an option.',
- start_touch:'Tap any file to open the wheel, or press and hold it and drag to an option. Change the mode with the buttons above the wheel.',
+ start_t:'Start with a file',start_pc:'Drag a file from your computer and drop it in this window to save it in the app and open the command palette. Click any file to open it, type to search, then press Enter.',
+ start_touch:'Tap any file to open its options, then tap a command. Switch between Convert, Tools and Actions with the tabs.',
  add:'Choose files',none:'No files yet. Tap “Choose files” to start.',
  shelf_t:'Shelf',shelf_s:'Files you pinned to keep close. Drag or tap them like any other file.',shelf_none:'The shelf is empty. Open “Actions” on any file and choose Pin.',
  set_t:'Settings',s_theme:'Appearance',s_theme_d:'Light, dark or follow the device',th_auto:'Auto',th_light:'Light',th_dark:'Dark',
- s_lang:'Language',s_lang_d:'Interface language and direction',s_mode:'Default wheel mode',s_mode_d:'The mode shown when you drag without holding a key',
+ s_lang:'Language',s_lang_d:'Interface language and direction',s_mode:'Default tab',s_mode_d:'The tab that opens first in the options sheet',
  s_clear:'Clear workspace',s_clear_d:'Deletes every file saved in the app',clear:'Clear',s_top:'Keep window on top',s_top_d:'The window stays above other windows',s_top_on:'Pinned',s_top_off:'Not pinned',
- help_t:'How it works',help_s:'Three wheels: convert, tools and actions.',
- h_c:'Convert wheel',h_c_d:'Images, PDF, audio, video, text. Pick the new format and a new file appears.',
- h_t:'Tools wheel',h_t_d:'Crop, compress, rotate, flip, resize, and strip image metadata.',
- h_a:'Actions wheel',h_a_d:'Pin to the shelf, copy, share, save, rename, delete.',
+ help_t:'How it works',help_s:'Three sections: convert, tools and actions.',
+ h_c:'Convert',h_c_d:'Images, PDF, audio, video, text. Pick the new format and a new file appears.',
+ h_t:'Tools',h_t_d:'Images: crop, compress, rotate, flip, resize, strip metadata, merge into a PDF, and AI enhance. PDF: split, merge, manage pages, number, and compress. Audio: normalize, compress, and merge. You only see what fits the file type.',
+ h_a:'Actions',h_a_d:'View, pin to the shelf, copy, share, save, zip, rename, delete.',
  d_title:'See it in action',d_pc:'Desktop',d_mobile:'Mobile',m1:'Tap the file to open the wheel',m2:'Pick a mode above the wheel',m3:'Tap an option',m1h:'Press and hold the file',m2h:'Hover it over the mode you want',m3h:'Lift your finger',d1:'Drag any file',d2_convert:'Press {0} to convert',d2_tools:'Press {0} for tools',d2_actions:'Press {0} for actions',d3:'Drop it on an option',d4_convert:'A new file appears next to the original',d4_tools:'The tool runs and a new file appears',d4_actions:'The action happens right away',
- h_note:'All processing happens on your device and files are never uploaded. Your files stay saved inside the app until you delete them. A few formats (PDF to images, MP3, HEIC) load a small library the first time you use them.',
+ h_note:'All processing happens on your device and files are never uploaded. Your files stay saved inside the app until you delete them. A few formats (PDF to images, MP3, HEIC) load a small library the first time you use them, and the Enhance tab loads an AI engine and model. Tip: press and hold any file to select it, then pick several files and tap Options.',
  sample:'Sample',files_n:'{0} files',ph:'To {0}',soon:'Working…',
  w_none_t:'No tools for this type',w_none_c:'No conversion for this type',
  c_crop:'Crop',c_compress:'Compress',c_rotate:'Rotate',c_flip:'Flip',c_resize:'Resize',c_strip:'Clean data',c_normalize:'Normalize',c_mp3c:'MP3 128k',c_frame:'Frame',c_audio:'Audio MP3',
- a_view:'View',g_look:'Appearance & language',g_win:'Window',g_data:'Data',g_about:'About',upd_v:'Current version',view:'View',terms_t:'Terms & Conditions',terms_d:'Read the terms of use and how your files are handled',clear_confirm:'Tap again to confirm',tm_sub:'Last updated: ',tm_date:'October 19, 2026',tm_agree:'I have read and agree to the Terms & Conditions',tm_accept:'Agree and start',tm_decline:'I don’t agree',tm_declined:'You can’t use the app without agreeing to the Terms & Conditions.',tm_review:'Review the terms',tm_close:'Close the app',tm_back:'Back',tm1_t:'1. Acceptance',tm1:'By using Hawwil you agree to these Terms & Conditions. If you don’t agree, don’t use the app.',tm2_t:'2. About the app',tm2:'Hawwil is a tool to convert, edit, view and organize files on your device through a quick wheel. It covers images, PDF, text, audio and video.',tm3_t:'3. Privacy and file handling',tm3:'All your files are processed on your device and are never uploaded to any server. Files you add are saved locally inside the app until you delete them or clear the app data. We don’t collect or sell your personal data.',tm4_t:'4. Internet access',tm4:'Some formats (such as PDF to images, MP3 and HEIC) load a small library from an external service the first time you use them, and the update check contacts GitHub. Your files are not sent in either case.',tm5_t:'5. Your responsibility',tm5:'You are responsible for the files you process and for having the rights to them. Don’t use the app in a way that breaks the law or infringes others’ rights.',tm6_t:'6. No warranty',tm6:'The app is provided “as is” without any warranty. Conversion quality may vary by file, so keep a copy of important files before editing them.',tm7_t:'7. Limitation of liability',tm7:'The app’s developer isn’t liable for any data loss or damage resulting from using or being unable to use the app, to the maximum extent permitted by law.',tm8_t:'8. Fonts and libraries',tm8:'The Thmanyah font and the open-source libraries used in the app belong to their owners and are subject to their own licenses.',tm9_t:'9. Changes',tm9:'We may update these terms from time to time. If they change materially, we’ll ask for your agreement again.',d2:'The wheel appears',d2m:'Hover it over “{0}” to switch mode',m2h2:'Then drag it to an option',upd_t:'Updates',upd_d:'You’re on version {0}',upd_btn:'Check for updates',upd_checking:'Checking…',upd_none:'You’re on the latest version',upd_new:'Version {0} is available',upd_do:'Update',upd_fail:'Couldn’t check for updates',upd_dl:'Downloading the update…',upd_apk:'The update will download. Install it when it finishes',upd_reload:'Refreshing…',upd_na:'Update check isn’t available here',v_fail:'This file can’t be previewed',v_page:'Page {0} of {1}',a_pin:'Pin',a_unpin:'Unpin',a_copy:'Copy',a_share:'Share',a_download:'Save',a_rename:'Rename',a_delete:'Delete',
+ a_view:'View',g_look:'Appearance & language',g_win:'Window',g_data:'Data',g_about:'About',upd_v:'Current version',view:'View',terms_t:'Terms & Conditions',terms_d:'Read the terms of use and how your files are handled',clear_confirm:'Tap again to confirm',tm_sub:'Last updated: ',tm_date:'December 5, 2026',tm_agree:'I have read and agree to the Terms & Conditions',tm_accept:'Agree and start',tm_decline:'I don’t agree',tm_declined:'You can’t use the app without agreeing to the Terms & Conditions.',tm_review:'Review the terms',tm_close:'Close the app',tm_back:'Back',tm1_t:'1. Acceptance',tm1:'By using Hawwil you agree to these Terms & Conditions. If you don’t agree, don’t use the app.',tm2_t:'2. About the app',tm2:'Hawwil is a tool to convert, edit, view and organize files on your device through a quick command menu. It covers images, PDF, text, audio and video, with merging, splitting, scanning and image enhancing.',tm3_t:'3. Privacy and file handling',tm3:'All your files are processed on your device and are never uploaded to any server. Files you add are saved locally inside the app until you delete them or clear the app data. We don’t collect or sell your personal data.',tm4_t:'4. Internet access',tm4:'Some formats (such as PDF to images, MP3 and HEIC) and the Enhance tab (the TensorFlow.js engine and an AI model) load libraries and models from an external service the first time you use them, and the update check contacts GitHub. Processing happens on your device and your files are never sent in any case.',tm5_t:'5. Your responsibility',tm5:'You are responsible for the files you process and for having the rights to them. Don’t use the app in a way that breaks the law or infringes others’ rights.',tm6_t:'6. No warranty',tm6:'The app is provided “as is” without any warranty. Conversion quality may vary by file, so keep a copy of important files before editing them.',tm7_t:'7. Limitation of liability',tm7:'The app’s developer isn’t liable for any data loss or damage resulting from using or being unable to use the app, to the maximum extent permitted by law.',tm8_t:'8. Fonts and libraries',tm8:'The Thmanyah font and the open-source libraries used in the app belong to their owners and are subject to their own licenses.',tm9_t:'9. Changes',tm9:'We may update these terms from time to time. If they change materially, we’ll ask for your agreement again.',d2:'The wheel appears',d2m:'Hover it over “{0}” to switch mode',m2h2:'Then drag it to an option',upd_t:'Updates',upd_d:'You’re on version {0}',upd_btn:'Check for updates',upd_checking:'Checking…',upd_none:'You’re on the latest version',upd_new:'Version {0} is available',upd_do:'Update',upd_fail:'Couldn’t check for updates',upd_dl:'Downloading the update…',upd_apk:'The update will download. Install it when it finishes',upd_reload:'Refreshing…',upd_na:'Update check isn’t available here',v_fail:'This file can’t be previewed',v_page:'Page {0} of {1}',a_pin:'Pin',a_unpin:'Unpin',a_copy:'Copy',a_share:'Share',a_download:'Save',a_rename:'Rename',a_delete:'Delete',
  t_na:'This option is not available for this file',t_bad:'Does not apply to this file: {0}',t_fail:'Could not finish: {0}',t_del:'File deleted',t_undo:'Undo',t_pin:'Pinned to the shelf',t_unpin:'Removed from the shelf',t_copied:'Image copied',t_copyf:'Copy is not available here, try saving',t_sharef:'Sharing is not available here',t_saved:'File saved',t_zip:'Saved inside a zip because the browser will not save .{0} directly',t_dl:'File downloaded',t_savef:'Could not save',t_strip:'Image re-saved without EXIF and location data',t_lib:'Could not load the conversion library, check your connection',t_imgf:'Could not read the image',t_fmt:'This format is not supported by this browser',t_vid:'Could not read the video',t_type:'Unsupported type',t_cleared:'Workspace cleared',
  m_rename:'Rename',m_save:'Save',m_cancel:'Cancel',m_crop:'Crop image',m_crop_d:'Drag the frame or its corners. Pick a ratio if you like.',m_free:'Free',
  m_resize:'Resize',m_orig:'Original {0} × {1}',m_comp:'Compress image',m_comp_png:'PNG images are compressed as WebP and keep transparency.',m_comp_same:'Compressed in the same format.',m_q:'Quality',m_dim:'Dimensions',m_unsup:'Not supported',
@@ -369,9 +448,10 @@ en:{app:'Hawwil',beta:'Beta',nav_home:'Home',nav_shelf:'Shelf',nav_settings:'Set
 let L=store.get('lang','ar');
 const t=(k,...a)=>(T[L][k]??T.ar[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]);
 const tk=(k,o)=>(T[L][k]??T.ar[k]??k).replace(/\{(\w)\}/g,(_,i)=>o[i]);
+const tr=(a,e)=>L==='ar'?a:e;
 
 const EXTS={image:'png jpg jpeg webp gif bmp avif heic heif svg',pdf:'pdf',audio:'mp3 wav ogg m4a aac flac opus',video:'mp4 webm mov m4v mkv',text:'txt md csv json'};
-const LIB={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',heic:'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',lame:'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js'};
+const LIB={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',heic:'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',lame:'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js',pdflib:'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'};
 const IC={
  crop:'M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2',
  compress:'M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3',
@@ -400,13 +480,19 @@ const IC={
  moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
  sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
  min:'M5 12h14',max:'M5 5h14v14H5z',close:'M6 6l12 12M18 6L6 18',
- wheel:'M12 3a9 9 0 0 1 7.8 4.5L12 12zM12 21a9 9 0 1 1 0-18'
+ wheel:'M12 3a9 9 0 0 1 7.8 4.5L12 12zM12 21a9 9 0 1 1 0-18',
+ merge:'M8 6l4-4 4 4M12 2v10.3a4 4 0 0 1-1.17 2.87L4 22M20 22l-5-5',
+ split:'M16 3h5v5M8 3H3v5M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3M15 9l6-6',
+ up:'M18 15l-6-6-6 6',down:'M6 9l6 6 6-6',plus:'M12 5v14M5 12h14',
+ left:'M15 18l-6-6 6-6',right:'M9 18l6-6-6-6',check:'M20 6L9 17l-5-5',
+ drop:'M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z',pages:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',numbers:'M4 9h16M4 15h16M10 3L8 21M16 3l-2 18',zip:'M21 8v13H3V8M1 3h22v5H1zM10 12h4'
 };
 const svgI=(k,s)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${s?` width="${s}" height="${s}"`:''}><path d="${IC[k]}"/></svg>`;
 const kindIcon={image:'img',pdf:'pdf',audio:'music',video:'video',text:'text',other:'file'};
 
 const S={files:[],mode:store.get('mode','convert'),nid:1,avif:false,page:'home',demoTab:TOUCH?'mobile':'pc',theme:store.get('theme','auto'),top:false};
 const byId=id=>S.files.find(f=>f.id===id);
+const SEL=new Set();let selMode=false;
 const fmtSize=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(n<1e7?1:0)+' MB';
 const extOf=n=>(n.split('.').pop()||'').toLowerCase();
 const baseOf=n=>n.includes('.')?n.slice(0,n.lastIndexOf('.')):n;
@@ -428,7 +514,7 @@ function applyLang(){if(typeof renderTermsAgain==='function')renderTermsAgain();
   const wc=$('#wc');if(window.hawwilNative){document.body.classList.add('native');wc.innerHTML=`<button data-w="min" aria-label="min">${svgI('min')}</button><button data-w="max" aria-label="max">${svgI('max')}</button><button class="x" data-w="close" aria-label="close">${svgI('close')}</button>`;wc.onclick=e=>{const b=e.target.closest('button');if(b)window.hawwilNative.win(b.dataset.w)}}
   applyTheme();renderNav();render()}
 function setLang(v){L=v;store.set('lang',v);hideWheel();closeModal();applyLang()}
-const NAV=[['home','home','nav_home','grp_nav'],['shelf','pin','nav_shelf','grp_nav'],['settings','gear','nav_settings','grp_app'],['help','help','nav_help','grp_app']];
+const NAV=[['home','home','nav_home','grp_nav'],['shelf','pin','nav_shelf','grp_nav'],['enhance','sparkle','nav_enhance','grp_nav'],['settings','gear','nav_settings','grp_app'],['help','help','nav_help','grp_app']];
 function renderNav(){
   const pins=S.files.filter(f=>f.pinned).length;let h='',g='';
   for(const [id,ic,lb,gr] of NAV){if(gr!==g){g=gr;h+=`<div class="grp">${t(gr)}</div>`}h+=`<button class="nav${S.page===id?' on':''}" data-p="${id}">${svgI(ic)}<span>${t(lb)}</span>${id==='shelf'&&pins?`<span class="cnt">${pins}</span>`:''}</button>`}
@@ -444,18 +530,19 @@ function thumbHTML(f){if(f.kind==='image'&&f.url)return`<img src="${f.url}" alt=
 function fillGrid(g,list,emptyKey){
   g.innerHTML='';if(!list.length)g.append(el('div','empty',t(emptyKey)));
   for(const f of list){
-    const c=el('div','card'+(f.ph?' ph':'')+(f.fresh?' fresh':''));c.dataset.id=f.id;c.tabIndex=0;
+    const c=el('div','card'+(f.ph?' ph':'')+(f.fresh?' fresh':'')+(SEL.has(f.id)?' sel':''));c.dataset.id=f.id;c.tabIndex=0;
     if(f.ph){c.innerHTML=`<div class="thumb"><div class="spin"></div></div><div class="meta"><b>${esc(f.name)}</b><span>${t('soon')}</span></div>`;g.append(c);continue}
-    c.innerHTML=`<div class="thumb">${thumbHTML(f)}</div><span class="ext">${esc(f.ext||'file')}</span>${f.pinned?`<span class="pinb">${svgI('pin')}</span>`:''}<div class="meta"><b dir="auto">${esc(f.name)}</b><span>${t('k_'+f.kind)} · ${fmtSize(f.size)}</span></div>`;
-    attachDrag(c,f.id);c.addEventListener('keydown',e=>{if(e.key==='Enter')openSticky(f,c)});c.addEventListener('contextmenu',e=>e.preventDefault());c.addEventListener('dblclick',()=>{hideWheel();openViewer(f)});g.append(c)}
+    c.innerHTML=`<div class="thumb">${thumbHTML(f)}</div><span class="ext">${esc(f.ext||'file')}</span>${f.pinned?`<span class="pinb">${svgI('pin')}</span>`:''}${selMode?`<span class="chk${SEL.has(f.id)?' on':''}">${svgI('check')}</span>`:''}<div class="meta"><b dir="auto">${esc(f.name)}</b><span>${t('k_'+f.kind)} · ${fmtSize(f.size)}</span></div>`;
+    attachDrag(c,f.id);c.addEventListener('keydown',e=>{if(e.key==='Enter')selMode?toggleSel(f.id):openSticky(f,c)});c.addEventListener('contextmenu',e=>e.preventDefault());c.addEventListener('dblclick',()=>{hideWheel();openViewer(f)});g.append(c)}
 }
-function render(){renderNav();renderPage();persist()}
+function render(){renderNav();renderPage();persist();drawSelBar()}
 function renderPage(){
   const p=$('#page'),keep=p.scrollTop;p.innerHTML='';const w=el('div','in');p.append(w);
   if(S.page==='home'){
     const start=TOUCH?t('start_touch'):t('start_pc');
-    w.innerHTML=`<div><h1>${t('home_t')}</h1><p class="sub">${t('home_s')}</p></div><section class="hero"><span class="hlogo">${LOGO_SVG}</span><h2>${t('start_t')}</h2><p>${start}</p><div class="row"><button class="btn pri" id="addBtn">${t('add')}</button></div></section><div class="grid" id="grid"></div>`;
-    w.querySelector('#addBtn').onclick=()=>$('#fileIn').click();fillGrid(w.querySelector('#grid'),S.files,'none')}
+    w.innerHTML=`<div><h1>${t('home_t')}</h1><p class="sub">${t('home_s')}</p></div><section class="tiles"><button class="tile big" id="addBtn">${svgI('share')}<span><b>${t('add')}</b><small>${TOUCH?tr('صور، PDF، صوت','Images, PDF, audio'):tr('أو أفلتها هنا','or drop them here')}</small></span></button><button class="tile" id="mergeBtn">${svgI('merge')}<b>${t('c_merge')}</b></button><button class="tile" id="scanBtn">${svgI('scan')}<b>${tr('مسح مستند','Scan')}</b></button></section><div class="fh"><h2>${tr('الملفات','Files')}</h2><button class="btn" id="selBtn">${selMode?tr('إنهاء التحديد','Done selecting'):tr('تحديد','Select')}</button></div><div class="grid" id="grid"></div>`;
+    w.querySelector('#addBtn').onclick=()=>$('#fileIn').click();w.querySelector('#mergeBtn').onclick=()=>openMerge(null);w.querySelector('#selBtn').onclick=()=>setSelMode(!selMode);{const sb=w.querySelector('#scanBtn');if(sb)sb.onclick=()=>openScan()}fillGrid(w.querySelector('#grid'),S.files,'none')}
+  if(S.page==='enhance')renderEnhance(w);
   if(S.page==='shelf'){w.innerHTML=`<div><h1>${t('shelf_t')}</h1><p class="sub">${t('shelf_s')}</p></div><div class="grid" id="grid"></div>`;fillGrid(w.querySelector('#grid'),S.files.filter(f=>f.pinned),'shelf_none')}
   if(S.page==='settings'){
     const seg=(items,cur,id)=>`<div class="seg3" data-id="${id}">${items.map(([v,l])=>`<button data-v="${v}" class="${cur===v?'on':''}">${l}</button>`).join('')}</div>`;
@@ -491,11 +578,12 @@ function segsFor(f,mode){
     if(k==='text')return['pdf','png','jpg'].map(x=>({id:x,label:x.toUpperCase()}));
     return[]}
   if(mode==='tools'){
-    if(k==='image')return['crop','compress','rotate','flip','resize','strip'].map(id=>({id,label:t('c_'+id),icon:id}));
-    if(k==='audio')return[{id:'normalize',label:t('c_normalize'),icon:'wave'},{id:'compress',label:t('c_mp3c'),icon:'compress'}];
+    if(k==='image')return['crop','compress','rotate','flip','resize','strip'].map(id=>({id,label:t('c_'+id),icon:id})).concat([{id:'merge',label:t('c_merge'),icon:'merge'},{id:'enhance',label:tr('تحسين AI','AI enhance'),icon:'sparkle'}]);
+    if(k==='pdf')return[{id:'split',label:t('c_split'),icon:'split'},{id:'merge',label:t('c_merge'),icon:'merge'},{id:'pages',label:tr('الصفحات','Pages'),icon:'pages'},{id:'numbers',label:tr('ترقيم','Number'),icon:'numbers'},{id:'compress',label:t('c_compress'),icon:'compress'}];
+    if(k==='audio')return[{id:'normalize',label:t('c_normalize'),icon:'wave'},{id:'compress',label:t('c_mp3c'),icon:'compress'},{id:'merge',label:t('c_merge'),icon:'merge'}];
     if(k==='video')return[{id:'frame',label:t('c_frame'),icon:'frame'},{id:'audio',label:t('c_audio'),icon:'music'}];
     return[]}
-  return[{id:'view',label:t('a_view'),icon:'eye'},{id:'pin',label:f.pinned?t('a_unpin'):t('a_pin'),icon:'pin'},{id:'copy',label:t('a_copy'),icon:'copy',off:f.kind!=='image'},{id:'share',label:t('a_share'),icon:'share'},{id:'download',label:t('a_download'),icon:'download'},{id:'rename',label:t('a_rename'),icon:'rename'},{id:'delete',label:t('a_delete'),icon:'trash'}];
+  return[{id:'view',label:t('a_view'),icon:'eye'},{id:'pin',label:f.pinned?t('a_unpin'):t('a_pin'),icon:'pin'},{id:'copy',label:t('a_copy'),icon:'copy',off:f.kind!=='image'},{id:'share',label:t('a_share'),icon:'share'},{id:'download',label:t('a_download'),icon:'download'},{id:'zip',label:'ZIP',icon:'zip'},{id:'rename',label:t('a_rename'),icon:'rename'},{id:'delete',label:t('a_delete'),icon:'trash'}];
 }
 function effMode(f,mode){for(const m of [mode,'convert','actions'])if(segsFor(f,m).length)return m;return'actions'}
 function wheelSVG(segs,hub,sub){
@@ -527,7 +615,7 @@ function hit(x,y){if(!W.segs.length)return-1;const s=W.size/320,dx=(x-W.x)/s,dy=
   let ang=Math.atan2(dy,dx)+Math.PI/2;if(ang<0)ang+=2*Math.PI;const a=2*Math.PI/W.segs.length;return Math.round(ang/a)%W.segs.length}
 function setHot(i){if(i===W.hot)return;W.hot=i;W.el?.querySelectorAll('.seg').forEach((g,k)=>g.classList.toggle('hot',k===i))}
 function hideWheel(){$('#wl').innerHTML='';$('#wl').classList.remove('sticky');W.segs=[];W.sticky=null;W.hot=-1}
-function openSticky(f,anchor){const r=anchor.getBoundingClientRect();W.sticky={files:[f],x:r.left+r.width/2,y:r.top+r.height/2,t:Date.now()};$('#wl').classList.add('sticky');buildWheel([f],S.mode,W.sticky.x,W.sticky.y)}
+function openSticky(f,anchor){openPicker([f])}
 function chipHit(x,y){for(const c of document.querySelectorAll('#wl .wchip')){const r=c.getBoundingClientRect();if(x>=r.left-6&&x<=r.right+6&&y>=r.top-8&&y<=r.bottom+8)return c.dataset.m}return null}
 function setMode(k){if(k===S.mode)return;S.mode=k;store.set('mode',k);rebuildCur()}
 function rebuildCur(){if(W.drag)buildWheel([W.drag.f],S.mode,W.x,W.y);else if(W.sticky)buildWheel(W.sticky.files,S.mode,W.sticky.x,W.sticky.y);else if(W.ext){buildWheel(W.ext.files,S.mode,W.x,W.y);extHub()}}
@@ -537,7 +625,15 @@ $('#wl').addEventListener('pointerdown',e=>{if(!W.sticky)return;const chip=e.tar
   if(i<0||!s){hideWheel();return}if(s.off){toast(t('t_na'));return}hideWheel();run(fl,m,s.id)});
 addEventListener('keydown',e=>{if(e.key==='Escape'){hideWheel();closeModal()}});
 
+/* card-click: tapping or clicking a file opens the wheel (drag from the grid is disabled) */
+/* long-press-select: holding a file turns on select mode and selects it */
 function attachDrag(node,id){
+  let timer=null,fired=false,sx=0,sy=0;const clear=()=>{clearTimeout(timer);timer=null};
+  node.addEventListener('pointerdown',e=>{if(e.button>0||selMode)return;fired=false;sx=e.clientX;sy=e.clientY;clear();timer=setTimeout(()=>{timer=null;fired=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}setSelMode(true);toggleSel(id)},450)});
+  node.addEventListener('pointermove',e=>{if(timer&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)clear()});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>node.addEventListener(ev,clear));
+  node.addEventListener('click',e=>{if(fired){fired=false;return}if(e.target.closest('button')||W.sticky)return;if(selMode){toggleSel(id);return}const f=byId(id);if(f)openSticky(f,node)})}
+function attachDragOld(node,id){
   node.addEventListener('pointerdown',e=>{
     if(e.button>0||W.sticky)return;const f=byId(id);if(!f)return;
     const touch=e.pointerType!=='mouse';let started=false,x=e.clientX,y=e.clientY,done=false;const sx=x,sy=y;
@@ -566,15 +662,17 @@ let veil=null;
 function guessKind(e){const it=e.dataTransfer.items&&e.dataTransfer.items[0];const ty=it?.type||'';const k=kindOf('x',ty);return k==='other'?'image':k}
 function extHub(){const e=W.ext;if(!e||!W.el)return;W.el.querySelector('.hubt').textContent=e.n>1?t('files_n',e.n):t('k_'+e.k);W.el.querySelector('.hubs').textContent=''}
 function extWheel(e){const k=guessKind(e),fake={kind:k,ext:'',size:0,pinned:false,name:''};W.ext={files:[fake],k,n:e.dataTransfer.items?.length||1};buildWheel([fake],S.mode,e.clientX,e.clientY);extHub()}
-addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();if(!veil){veil=el('div','veil');document.body.append(veil)}if(!W.ext)extWheel(e)});
-addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';if(!W.ext){extWheel(e);return}const c=chipHit(e.clientX,e.clientY);if(c)setMode(c);setHot(hit(e.clientX,e.clientY))});
+addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();if(!veil){veil=el('div','veil');document.body.append(veil)}});
+addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
 addEventListener('dragleave',e=>{if(e.relatedTarget===null||e.clientX<=0||e.clientY<=0||e.clientX>=innerWidth||e.clientY>=innerHeight)endExt()});
+/* drop-wheel: after a file is dropped and saved, open the wheel for it where it landed */
+function openStickyAt(files,x,y){openPicker(files)}
 function endExt(){veil?.remove();veil=null;W.ext=null;hideWheel()}
-addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();const i=hit(e.clientX,e.clientY),s=W.segs[i],m=W.mode,id=s&&!s.off?s.id:null;endExt();
-  const files=[...e.dataTransfer.files];if(!files.length)return;if(S.page!=='home'&&S.page!=='shelf'){S.page='home'}const added=addFiles(files,null,true);if(id)run(added,m,id);else if(s&&s.off)toast(t('t_na'))});
+addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();endExt();
+  const files=[...e.dataTransfer.files];if(!files.length)return;if(S.page!=='home'&&S.page!=='shelf'){S.page='home'}const added=addFiles(files,null,true);openStickyAt(added,e.clientX,e.clientY)});
 
 /* ---------- router ---------- */
-async function run(files,mode,id){for(const f of files){try{if(mode==='convert')await doConvert(f,id);else if(mode==='tools')await doTool(f,id);else await doAction(f,id)}catch(err){console.error(err);toast(t('t_fail',(err&&err.message)||err))}}}
+async function run(files,mode,id){if(mode==='tools'&&id==='enhance'){ENH.file=files[0];ENH.res=null;ENH.err='';S.page='enhance';renderNav();renderPage();$('#page').scrollTop=0;return}if(mode==='tools'&&id==='merge'&&files.length>1)return openMerge(files);if(mode==='actions'&&id==='zip')return zipFiles(files);if(mode==='convert'&&id==='pdf'&&files.length>1&&files.every(x=>x.kind==='image'))return imagesToPdf(files);if(mode==='actions'&&(id==='view'||id==='rename'))files=[files[0]];for(const f of files){try{if(mode==='convert')await doConvert(f,id);else if(mode==='tools')await doTool(f,id);else await doAction(f,id)}catch(err){console.error(err);toast(t('t_fail',(err&&err.message)||err))}}}
 function insertAfter(id,f){const i=S.files.findIndex(x=>x.id===id);S.files.splice(i<0?S.files.length:i+1,0,f)}
 async function withPh(f,label,work){
   const ph={id:S.nid++,name:label,ph:true,kind:'ph'};insertAfter(f.id,ph);render();
@@ -638,6 +736,7 @@ async function doConvert(f,fmt){
 }
 async function doTool(f,id){
   const seg=segsFor(f,'tools').find(s=>s.id===id);if(!seg){toast(t('t_na'));return}const base=baseOf(f.name);
+  if(id==='merge')return openMerge(f);if(id==='split')return openSplit(f);if(id==='watermark')return openWatermark(f);if(f.kind==='pdf'){if(id==='pages')return openPdfPages(f);if(id==='numbers')return openPdfNumbers(f);if(id==='compress')return openPdfCompress(f)}
   if(f.kind==='image'){
     if(id==='crop'||id==='compress'||id==='resize'){const c=await loadCanvas(f);return openModal(id,f,c)}
     const fm=sameFmt(f);
@@ -660,6 +759,8 @@ async function doAction(f,id){
   if(id==='share'&&isCap())return saveFile(f);
   if(id==='share'){try{const file=new File([f.blob],f.name,{type:f.blob.type});if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});else throw 0}catch(e){if(e&&e.name==='AbortError')return;toast(t('t_sharef'),t('a_download'),()=>saveFile(f))}}
 }
+IC.sparkle='M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z';
+IC.scan='M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8.5 9h7M8.5 12.5h7M8.5 16h4';
 const OK_EXT='gif png jpg jpeg webp mp4 webm mov txt json md pdf html svg zip csv'.split(' ');
 const CRC=(()=>{const tb=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;tb[n]=c>>>0}return tb})();
 const crc32=u=>{let c=-1;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0};
@@ -680,7 +781,50 @@ async function saveFile(f){
 
 
 /* ---------- how-it-works demo ---------- */
+/* demo v2: bottom sheet on touch, command palette on desktop */
 function runDemo(host,touch){
+  const tok=host._tok={},alive=()=>host._tok===tok&&host.isConnected,rtl=L==='ar'?'rtl':'ltr';
+  host.innerHTML=`<div class='demo dm'><div class='dcard orig'><div class='dth'></div><span>photo.png</span><span class='dpin'>${svgI('pin')}</span></div><div class='dcard res'><div class='dth'></div><span class='rn'></span></div><div class='dscrim'></div><div class='dsh' style='position:absolute;z-index:3;direction:${rtl};background:var(--surface);border:1px solid var(--line2);box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transition:.3s;${touch?'left:0;right:0;bottom:0;border-radius:16px 16px 0 0;padding:10px':'left:50%;top:44px;width:min(86%,340px);border-radius:14px;padding:8px'}'></div>${touch?`<div class='dfinger'></div>`:''}<div class='dcap' style='top:8px;bottom:auto'></div><div class='ddots'><i></i><i></i><i></i></div></div>`;
+  const q=s=>host.querySelector(s),demo=q('.demo'),sh=q('.dsh'),scrim=q('.dscrim'),orig=q('.orig'),res=q('.res'),cap=q('.dcap'),fin=q('.dfinger'),pin=q('.dpin'),dots=[...host.querySelectorAll('.ddots i')];
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms)),W_=async ms=>{await sleep(ms);return alive()},setDot=n=>dots.forEach((d,i)=>d.classList.toggle('on',i===n));
+  const CY=touch?115:330;
+  const show=()=>{sh.style.opacity=1;sh.style.transform=touch?'none':'translateX(-50%)';scrim.classList.add('on')};
+  const hide=()=>{sh.style.opacity=0;sh.style.transform=touch?'translateY(40%)':'translateX(-50%) scale(.96)';scrim.classList.remove('on');if(fin)fin.classList.remove('on')};
+  const pos=n=>{const r=n.getBoundingClientRect(),d=demo.getBoundingClientRect();return[Math.round(r.left+r.width/2-d.left-d.width/2),Math.round(r.top+r.height/2-d.top)]};
+  const at=(x,y)=>{if(!fin)return;fin.style.left=`calc(50% + ${x}px)`;fin.style.top=y+'px'};
+  const tap=()=>{if(!fin)return;fin.classList.remove('tap');void fin.offsetWidth;fin.classList.add('tap')};
+  /* demo data: tiles for touch, items for desktop */
+  const TILES={convert:[['PNG','img'],['JPG','img'],['WEBP','img'],['PDF','pdf'],['BMP','img'],['GIF','img']].map(([l,i])=>[tr('إلى ','To ')+l,i]),tools:['crop','compress','rotate','flip','resize','strip'].map(id=>[t('c_'+id),id]),actions:[[t('a_view'),'eye'],[t('a_pin'),'pin'],[t('a_copy'),'copy'],[t('a_share'),'share'],[t('a_download'),'download'],[t('a_delete'),'trash']]};
+  const ITEMS=[{l:tr('إلى JPG','To JPG'),g:t('convert'),i:'img',res:'photo.jpg'},{l:tr('إلى WEBP','To WEBP'),g:t('convert'),i:'img',res:'photo.webp'},{l:t('c_compress'),g:t('tools'),i:'compress',res:'photo-compress.png'},{l:t('c_crop'),g:t('tools'),i:'crop',res:'photo-crop.png'},{l:t('a_pin'),g:t('actions'),i:'pin',pin:true},{l:t('a_copy'),g:t('actions'),i:'copy'}];
+  const tPlans=[{m:'convert',pick:1,res:'photo.jpg'},{m:'tools',pick:1,res:'photo-compress.png'},{m:'actions',pick:1,pin:true}];
+  const dPlans=[{q:'jpg',it:0},{q:tr('ضغط','compress'),it:2},{q:tr('تعليق','pin'),it:4}];
+  const sheetTouch=(m,hot)=>{sh.innerHTML=`<div style='display:flex;gap:4px;padding:3px;background:var(--surface2);border:1px solid var(--line);border-radius:11px;margin-bottom:10px'>${['convert','tools','actions'].map(k=>`<b data-m='${k}' style='flex:1;text-align:center;font:600 13px var(--f);padding:6px 0;border-radius:8px;${k===m?'background:var(--accent);color:var(--accent-ink)':'color:var(--mute)'}'>${t(k)}</b>`).join('')}</div><div class='pkg'>${TILES[m].map(([l,i],k)=>`<div class='pkt' style='min-height:62px;${k===hot?'background:var(--accent);color:var(--accent-ink)':''}'>${svgI(i)}<span>${esc(l)}</span></div>`).join('')}</div>`};
+  const rowsDesk=(s,hot)=>{const list=(s?ITEMS.filter(x=>x.l.toLowerCase().includes(s.toLowerCase())):ITEMS).slice(0,3);sh.querySelector('.pkl').innerHTML=list.map((x,k)=>`<div class='pkr${k===0&&hot?' on':''}'>${svgI(x.i)}<span>${esc(x.l)}</span><span class='gl'>${esc(x.g)}</span></div>`).join('')};
+  const finish=p=>{hide();orig.classList.remove('grab');orig.style.left='calc(50% - 55px)';if(p.pin)pin.classList.add('on');else{q('.rn').textContent=p.res;res.classList.add('on')}cap.textContent=t('d4_'+(p.pin?'actions':p.res&&/crop|compress/.test(p.res)?'tools':'convert'));setDot(2)};
+  (async()=>{let n=0;while(alive()){
+    const k=n++%3;hide();res.classList.remove('on');pin.classList.remove('on');orig.classList.remove('grab');
+    orig.style.left='50%';orig.style.top=CY+'px';res.style.top=CY+'px';res.style.left='calc(50% + 55px)';setDot(0);
+    if(touch){
+      const p=tPlans[k];cap.textContent=tr('اضغط على الملف','Tap the file');fin.classList.add('on');at(60,CY+110);if(!await W_(700))return;
+      at(0,CY+8);if(!await W_(1000))return;tap();orig.classList.add('grab');await sleep(250);
+      sheetTouch('convert',-1);show();cap.textContent=tr('اختر القسم من التبويبات','Pick a tab');setDot(1);if(!await W_(900))return;
+      if(p.m!=='convert'){const [x,y]=pos(sh.querySelector(`[data-m='${p.m}']`));at(x,y);if(!await W_(1000))return;tap();await sleep(250);sheetTouch(p.m,-1);if(!await W_(500))return}
+      cap.textContent=tr('اضغط على الأمر','Tap a command');{const [x,y]=pos(sh.querySelectorAll('.pkt')[p.pick]);at(x,y)}if(!await W_(1000))return;
+      tap();sheetTouch(p.m,p.pick);if(!await W_(700))return;
+      finish(p)
+    }else{
+      const p=dPlans[k],it=ITEMS[p.it];cap.textContent=tr('اضغط على الملف','Click the file');if(!await W_(800))return;
+      orig.classList.add('grab');if(!await W_(600))return;
+      sh.innerHTML=`<div class='pkh'><b>photo.png</b><span>${t('k_image')} · 240 KB</span></div><div class='fq' style='border:1px solid var(--line2);border-radius:10px;background:var(--bg);padding:8px 12px;margin:6px 0;min-height:38px;font:inherit'>|</div><div class='pkl' style='max-height:none'></div>`;
+      rowsDesk('',false);show();cap.textContent=tr('اكتب اسم الأمر','Type a command');setDot(1);if(!await W_(900))return;
+      for(let i=1;i<=p.q.length;i++){sh.querySelector('.fq').textContent=p.q.slice(0,i)+'|';rowsDesk(p.q.slice(0,i),true);if(!await W_(260))return}
+      cap.textContent=tr('اضغط Enter','Press Enter');if(!await W_(1300))return;
+      finish(it)
+    }
+    if(!await W_(2600))return}})();
+}
+
+function runDemoOld(host,touch){
   const tok=host._tok={},alive=()=>host._tok===tok&&host.isConnected;
   host.innerHTML=`<div class="demo dm"><div class="dscrim"></div><div class="dcard orig"><div class="dth"></div><span>photo.png</span><span class="dpin">${svgI('pin')}</span></div><div class="dcard res"><div class="dth"></div><span class="rn"></span></div><div class="dwheel"></div><div class="dmodes">${['convert','tools','actions'].map(k=>`<b data-m="${k}">${t(k)}</b>`).join('')}</div>${touch?'<div class="dfinger"></div>':''}<div class="dcap"></div><div class="ddots"><i></i><i></i><i></i><i></i></div></div>`;
   const q=s=>host.querySelector(s),scrim=q('.dscrim'),wh=q('.dwheel'),orig=q('.orig'),res=q('.res'),cap=q('.dcap'),fin=q('.dfinger'),bar=q('.dmodes'),pills=[...bar.children],dots=[...host.querySelectorAll('.ddots i')],pin=q('.dpin');
@@ -692,15 +836,15 @@ function runDemo(host,touch){
   const SEG={convert:[{label:'PNG',off:1},{label:'JPG'},{label:'WEBP'},{label:'PDF'},{label:'BMP'}],
    tools:['crop','compress','rotate','flip','resize','strip'].map(id=>({label:t('c_'+id),icon:id})),
    actions:[{label:t('a_view'),icon:'eye'},{label:t('a_pin'),icon:'pin'},{label:t('a_copy'),icon:'copy'},{label:t('a_share'),icon:'share'},{label:t('a_download'),icon:'download'},{label:t('a_delete'),icon:'trash'}]};
-  const plans=touch?[{k:'tap',m:'convert',pick:1,res:'photo.jpg'},{k:'tap',m:'actions',pick:1,pin:true},{k:'hold',m:'tools',pick:0,res:'photo-crop.png'}]
-                   :[{k:'drag',m:'convert',pick:1,res:'photo.jpg'},{k:'drag',m:'tools',pick:0,res:'photo-crop.png'},{k:'drag',m:'actions',pick:1,pin:true}];
+  const plans=touch?[{k:'tap',m:'convert',pick:1,res:'photo.jpg'},{k:'tap',m:'actions',pick:1,pin:true},{k:'tap',m:'tools',pick:0,res:'photo-crop.png'}]
+                   :[{k:'tap',m:'convert',pick:1,res:'photo.jpg'},{k:'tap',m:'tools',pick:0,res:'photo-crop.png'},{k:'tap',m:'actions',pick:1,pin:true}];
   const showWheel=m=>{wh.innerHTML=wheelSVG(SEG[m],'','');wh.classList.add('on');scrim.classList.add('on');bar.classList.add('on');setM(m)};
   const hide=()=>{wh.classList.remove('on');scrim.classList.remove('on');bar.classList.remove('on');if(fin)fin.classList.remove('on','hold')};
   const vec=(m,pick)=>{const n=SEG[m].length,th=-Math.PI/2+pick*2*Math.PI/n,r=108*(230/320);return[Math.round(r*Math.cos(th)),Math.round(r*Math.sin(th))]};
   const W_=async ms=>{await sleep(ms);return alive()};
   (async()=>{let n=0;while(alive()){
     const p=plans[n++%3];hide();wh.innerHTML='';res.classList.remove('on');pin.classList.remove('on');orig.classList.remove('grab');setM('convert');
-    orig.style.left=touch?'':'12%';orig.style.top='';at(fin,70,CY+90);cap.textContent=t(p.k==='hold'?'m1h':(touch?'m1':'d1'));setDot(0);if(!await W_(900))return;
+    orig.style.left='';orig.style.top='';at(fin,70,CY+90);cap.textContent=t('m1');setDot(0);if(!await W_(900))return;
     if(touch){fin.classList.add('on');at(fin,8,CY+8);if(!await W_(1000))return}
     if(p.k==='tap'){
       tap();await sleep(250);showWheel('convert');cap.textContent=t('m2');setDot(1);if(!await W_(1200))return;
@@ -778,6 +922,332 @@ function openModal(kind,f,canvas){
     calc();sh.querySelector('#no').onclick=closeModal;sh.querySelector('#ok').onclick=()=>last&&finish(last,'compressed',out)}
 }
 
+/* ---------- merge: engine (PDF via pdf-lib, audio via OfflineAudioContext) ---------- */
+const mgGroup=f=>['pdf','image','text'].includes(f.kind)?'doc':f.kind==='audio'?'audio':null;
+async function mergeDocs(items){
+  await loadScript(LIB.pdflib);const{PDFDocument}=PDFLib,out=await PDFDocument.create();
+  const addImg=async pg=>{const im=await out.embedJpg(pg.jpg),w=pg.w*.75,h=pg.h*.75,p=out.addPage([w,h]);p.drawImage(im,{x:0,y:0,width:w,height:h})};
+  for(const f of items){
+    if(f.kind==='pdf'){const src=await PDFDocument.load(await f.blob.arrayBuffer(),{ignoreEncryption:true}),pgs=await out.copyPages(src,src.getPageIndices());pgs.forEach(p=>out.addPage(p))}
+    else if(f.kind==='image')await addImg(await canvasPage(await loadCanvas(f)));
+    else if(f.kind==='text'){for(const c of await textPages(await f.blob.text()))await addImg(await canvasPage(c))}}
+  return new Blob([await out.save()],{type:'application/pdf'})}
+async function mergeAudio(items){
+  const bufs=[];for(const f of items)bufs.push(await decodeAudio(f));
+  const sr=bufs[0].sampleRate,total=bufs.reduce((a,b)=>a+Math.ceil(b.duration*sr),0),oc=new OfflineAudioContext(2,total,sr);let at=0;
+  for(const b of bufs){const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start(at);at+=b.duration}
+  return wav(await oc.startRendering())}
+
+/* ---------- merge: modal with reorderable list ---------- */
+function openMerge(first){
+  hideWheel();const host=$('#modalHost');host.innerHTML='';const mo=el('div','mo'),sh=el('div','sheet');mo.append(sh);host.append(mo);mo.addEventListener('pointerdown',e=>{if(e.target===mo)closeModal()});
+  let sel=Array.isArray(first)?first.filter(x=>mgGroup(x)&&mgGroup(x)===mgGroup(first[0])):first?[first]:[];const grp=()=>sel.length?mgGroup(sel[0]):null;
+  sh.innerHTML=`<h2>${t('mg_t')}</h2><p class="sub">${t('mg_d')}</p><h3 class="gt">${t('mg_sel')}</h3><div class="mgl" id="sl"></div><h3 class="gt">${t('mg_avail')}</h3><div class="mgl" id="av"></div><div class="row"><button class="btn" id="pick">${t('add')}</button></div><label for="on">${t('mg_name')}</label><input type="text" id="on" dir="auto"><div class="errm" id="er"></div><div class="row"><button class="btn pri" id="ok">${t('mg_do')}</button><button class="btn" id="no">${t('m_cancel')}</button></div>`;
+  const sl=sh.querySelector('#sl'),av=sh.querySelector('#av'),on=sh.querySelector('#on'),ok=sh.querySelector('#ok'),er=sh.querySelector('#er');
+  const f0=Array.isArray(first)?first[0]:first;on.value=f0?baseOf(f0.name)+'-merged':'merged';
+  const item=(f,i,sOn)=>`<div class="mgi${sOn?'':' av'}" data-id="${f.id}">${sOn?`<span class="no gr">${i+1}</span>`:''}<span class="ic">${f.kind==='image'&&f.url?`<img src="${f.url}" alt="">`:svgI(kindIcon[f.kind])}</span><span class="nm"><b dir="auto">${esc(f.name)}</b><span>${t('k_'+f.kind)} · ${fmtSize(f.size)}</span></span>${sOn?`<button class="ib" data-a="up"${i===0?' disabled':''}>${svgI('up')}</button><button class="ib" data-a="down"${i===sel.length-1?' disabled':''}>${svgI('down')}</button><button class="ib" data-a="rm">${svgI('close')}</button>`:`<button class="ib" data-a="add">${svgI('plus')}</button>`}</div>`;
+  const draw=()=>{
+    sl.innerHTML=sel.length?sel.map((f,i)=>item(f,i,true)).join(''):`<p class="mgm">${t('mg_empty')}</p>`;
+    const g=grp(),rest=S.files.filter(f=>!f.ph&&!sel.includes(f)&&mgGroup(f)&&(!g||mgGroup(f)===g));
+    av.innerHTML=rest.map(f=>item(f,0,false)).join('');
+    ok.disabled=sel.length<2;er.textContent=sel.length<2?t('mg_min'):''};
+  const act=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const row=b.closest('.mgi'),id=+row.dataset.id,i=sel.findIndex(f=>f.id===id),a=b.dataset.a;
+    if(a==='add'){const f=byId(id);if(f)sel.push(f)}
+    else if(a==='rm')sel.splice(i,1);
+    else if(a==='up'&&i>0)[sel[i-1],sel[i]]=[sel[i],sel[i-1]];
+    else if(a==='down'&&i<sel.length-1)[sel[i+1],sel[i]]=[sel[i],sel[i+1]];
+    draw()};
+  sl.onclick=act;av.onclick=act;
+  /* merge: drag a row by its number to reorder */
+  sl.addEventListener('pointerdown',e=>{const g=e.target.closest('.gr');if(!g)return;e.preventDefault();const id=+g.closest('.mgi').dataset.id;g.closest('.mgi').classList.add('dr');
+    const mv=ev=>{const rows=[...sl.querySelectorAll('.mgi')];let j=rows.findIndex(r=>ev.clientY<r.getBoundingClientRect().top+r.offsetHeight/2);if(j<0)j=rows.length-1;const i=sel.findIndex(f=>f.id===id);if(i>=0&&j!==i){const[x]=sel.splice(i,1);sel.splice(j,0,x);draw();const row=sl.querySelector(`.mgi[data-id="${id}"]`);if(row)row.classList.add('dr')}};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);const r=sl.querySelector('.dr');if(r)r.classList.remove('dr')};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+  sh.querySelector('#pick').onclick=()=>{const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.onchange=()=>{const added=addFiles([...inp.files],null,true);for(const f of added){if(mgGroup(f)&&(!grp()||mgGroup(f)===grp()))sel.push(f)}draw()};inp.click()};
+  sh.querySelector('#no').onclick=closeModal;
+  ok.onclick=async()=>{if(sel.length<2)return;const items=[...sel],g=grp(),name=(on.value.trim()||'merged').replace(/[\\/:*?"<>|]/g,'-'),ext=g==='doc'?'pdf':'wav',anchor=items[items.length-1];closeModal();
+    try{await withPh(anchor,t('ph',ext.toUpperCase()),async()=>[{blob:await(g==='doc'?mergeDocs:mergeAudio)(items),name:`${name}.${ext}`}]);toast(t('mg_done'))}
+    catch(err){console.error(err);toast(t('t_fail',(err&&err.message)||err))}};
+  draw()}
+
+/* ---------- split: range parsing helpers ---------- */
+const faDigits=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+function parseRanges(str,n){
+  const parts=faDigits(str).split(/[,،;؛\n]+/).map(s=>s.trim()).filter(Boolean);if(!parts.length)return{r:[]};const r=[];
+  for(const p of parts){const m=p.match(/^(\d+)\s*[-–—]\s*(\d+)$/)||p.match(/^(\d+)$/);if(!m)return{err:t('sp_err_fmt')};
+    const a=+m[1],b=m[2]!=null?+m[2]:a;if(a>b)return{err:t('sp_err_order')};if(a<1||b>n)return{err:t('sp_err_range',n)};r.push([a,b])}
+  return{r}}
+function pagesToRanges(set){const a=[...set].sort((x,y)=>x-y),out=[];let s=null,p=null;const fl=()=>out.push(s===p?''+s:s+'-'+p);
+  for(const n of a){if(s===null){s=p=n}else if(n===p+1){p=n}else{fl();s=p=n}}if(s!==null)fl();return out.join(', ')}
+
+/* ---------- split: modal with page chips and range box ---------- */
+async function openSplit(f){
+  hideWheel();const host=$('#modalHost');host.innerHTML='';const mo=el('div','mo'),sh=el('div','sheet');mo.append(sh);host.append(mo);mo.addEventListener('pointerdown',e=>{if(e.target===mo)closeModal()});
+  sh.innerHTML=`<h2>${t('sp_t')}</h2><p class="sub">${t('sp_load')}</p>`;
+  let src,n;try{await loadScript(LIB.pdflib);src=await PDFLib.PDFDocument.load(await f.blob.arrayBuffer(),{ignoreEncryption:true});n=src.getPageCount()}
+  catch(err){closeModal();toast(t('t_fail',(err&&err.message)||err));return}
+  if(!host.contains(mo))return;
+  sh.innerHTML=`<h2>${t('sp_t')}</h2><p class="sub">${t('sp_d',n)}</p>${n<=300?'<div class="pgs" id="pg"></div>':''}<div class="row"><button class="pill" id="each">${t('sp_each')}</button></div><input type="text" id="rg" dir="ltr" placeholder="1-3, 6, 8-10" autocomplete="off"><div class="errm" id="er"></div><div class="out" id="inf"></div><div class="row"><button class="btn pri" id="ok" disabled>${t('sp_do')}</button><button class="btn" id="no">${t('m_cancel')}</button></div>`;
+  const pg=sh.querySelector('#pg'),rg=sh.querySelector('#rg'),er=sh.querySelector('#er'),inf=sh.querySelector('#inf'),ok=sh.querySelector('#ok');let cur=[];
+  if(pg){for(let i=1;i<=n;i++){const b=el('button','pgc',`<span>${i}</span>`);b.dataset.p=i;pg.append(b)}if(n<=80)pdfThumbs(f,80,(i,c)=>{const cell=pg.children[i];if(cell)cell.prepend(c)},()=>host.contains(mo)).catch(()=>{})}
+  const sync=()=>{const res=parseRanges(rg.value,n);cur=res.r||[];er.textContent=res.err||'';
+    const set=new Set();cur.forEach(([a,b])=>{for(let i=a;i<=b;i++)set.add(i)});
+    if(pg)pg.querySelectorAll('.pgc').forEach(c=>c.classList.toggle('on',set.has(+c.dataset.p)));
+    inf.textContent=cur.length?t('sp_info',cur.length):'';ok.disabled=!cur.length||!!res.err};
+  rg.oninput=sync;
+  if(pg)pg.onclick=e=>{const c=e.target.closest('.pgc');if(!c)return;const res=parseRanges(rg.value,n),set=new Set();(res.r||[]).forEach(([a,b])=>{for(let i=a;i<=b;i++)set.add(i)});const p=+c.dataset.p;set.has(p)?set.delete(p):set.add(p);rg.value=pagesToRanges(set);sync()};
+  sh.querySelector('#each').onclick=()=>{rg.value=Array.from({length:n},(_,i)=>i+1).join(', ');sync()};
+  sh.querySelector('#no').onclick=closeModal;
+  const go=async()=>{if(ok.disabled)return;const ranges=cur.map(r=>[...r]),base=baseOf(f.name);closeModal();
+    try{await withPh(f,t('sp_ph'),async()=>{const outs=[];for(const[a,b]of ranges){const d=await PDFLib.PDFDocument.create(),idx=[];for(let i=a;i<=b;i++)idx.push(i-1);(await d.copyPages(src,idx)).forEach(p=>d.addPage(p));outs.push({blob:new Blob([await d.save()],{type:'application/pdf'}),name:`${base}-p${a===b?a:a+'-'+b}.pdf`})}return outs});toast(t('sp_done'))}
+    catch(err){console.error(err);toast(t('t_fail',(err&&err.message)||err))}};
+  ok.onclick=go;rg.onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>rg.focus(),30)}
+
+/* ---------- v1.2 shared: modal shell and helpers ---------- */
+function modalShell(){const host=$('#modalHost');host.innerHTML='';const mo=el('div','mo'),sh=el('div','sheet');mo.append(sh);host.append(mo);mo.addEventListener('pointerdown',e=>{if(e.target===mo)closeModal()});return{host,mo,sh}}
+const failT=err=>toast(t('t_fail',(err&&err.message)||err));
+const doneT=()=>toast(tr('تم، الملف الجديد جنب الأصلي','Done, the new file is next to the original'));
+async function pdfLibDoc(f){await loadScript(LIB.pdflib);return PDFLib.PDFDocument.load(await f.blob.arrayBuffer(),{ignoreEncryption:true})}
+function pills(host,items,cur,cb){host.innerHTML='';items.forEach(([v,l])=>{const b=el('button','pill'+(v===cur?' on':''),l);b.onclick=()=>{host.querySelectorAll('.pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');cb(v)};host.append(b)})}
+
+/* ---------- pdf-thumbs: render small page previews of a PDF ---------- */
+async function pdfThumbs(f,max,cb,alive){const d=await pdfDoc(f),n=Math.min(d.numPages,max);for(let i=1;i<=n;i++){if(!alive())return;const p=await d.getPage(i),vp=p.getViewport({scale:.3}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;cb(i-1,c)}}
+
+/* ---------- select-mode: pick several files, then open one wheel for all ---------- */
+function setSelMode(on){selMode=on;if(!on)SEL.clear();renderPage();drawSelBar()}
+function toggleSel(id){SEL.has(id)?SEL.delete(id):SEL.add(id);renderPage();drawSelBar()}
+function drawSelBar(){let b=$('#selbar');if(!selMode){if(b)b.remove();return}
+  if(!b){b=el('div','selbar');b.id='selbar';document.body.append(b)}
+  for(const id of [...SEL])if(!byId(id))SEL.delete(id);
+  const n=SEL.size;
+  b.innerHTML=`<span class="sn">${tr(n+' محدد',n+' selected')}</span><button class="btn" data-a="all">${tr('الكل','All')}</button><button class="btn pri" data-a="wheel"${n?'':' disabled'}>${tr('الخيارات','Options')}</button><button class="btn" data-a="x">${t('m_cancel')}</button>`;
+  b.onclick=e=>{const bt=e.target.closest('button'),a=bt&&bt.dataset.a;if(!a)return;
+    if(a==='x')setSelMode(false);
+    if(a==='all'){const ids=S.files.filter(f=>!f.ph).map(f=>f.id);if(SEL.size===ids.length)SEL.clear();else ids.forEach(i=>SEL.add(i));renderPage();drawSelBar()}
+    if(a==='wheel'&&SEL.size){const fl=S.files.filter(f=>SEL.has(f.id));setSelMode(false);openStickyAt(fl,innerWidth/2,innerHeight/2)}}}
+
+/* ---------- zip-many: pack several files into one stored zip ---------- */
+function zipMany(entries){
+  const te=new TextEncoder(),d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),parts=[],cds=[];let off=0,cdSize=0;
+  for(const{name,u8}of entries){const nb=te.encode(name),crc=crc32(u8);
+    const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x800,true);lh.setUint16(10,tm,true);lh.setUint16(12,dt,true);lh.setUint32(14,crc,true);lh.setUint32(18,u8.length,true);lh.setUint32(22,u8.length,true);lh.setUint16(26,nb.length,true);
+    parts.push(lh,nb,u8);
+    const cd=new DataView(new ArrayBuffer(46));cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,0x800,true);cd.setUint16(12,tm,true);cd.setUint16(14,dt,true);cd.setUint32(16,crc,true);cd.setUint32(20,u8.length,true);cd.setUint32(24,u8.length,true);cd.setUint16(28,nb.length,true);cd.setUint32(42,off,true);
+    cds.push(cd,nb);off+=30+nb.length+u8.length;cdSize+=46+nb.length}
+  const eo=new DataView(new ArrayBuffer(22));eo.setUint32(0,0x06054b50,true);eo.setUint16(8,entries.length,true);eo.setUint16(10,entries.length,true);eo.setUint32(12,cdSize,true);eo.setUint32(16,off,true);
+  return new Blob([...parts,...cds,eo],{type:'application/zip'})}
+async function zipFiles(files){
+  const list=files.filter(x=>!x.ph);if(!list.length)return;
+  try{await withPh(list[list.length-1],'ZIP…',async()=>{const used=new Set(),entries=[];
+    for(const f of list){let nm=f.name,i=2;while(used.has(nm)){nm=`${baseOf(f.name)} (${i++}).${f.ext}`}used.add(nm);entries.push({name:nm,u8:new Uint8Array(await f.blob.arrayBuffer())})}
+    return[{blob:zipMany(entries),name:(list.length===1?baseOf(list[0].name):'files')+'.zip'}]});doneT()}
+  catch(err){failT(err)}}
+
+/* ---------- images-to-pdf: several images become one PDF ---------- */
+async function imagesToPdf(files){
+  try{await withPh(files[files.length-1],t('ph','PDF'),async()=>[{blob:await mergeDocs(files),name:baseOf(files[0].name)+'-merged.pdf'}]);doneT()}
+  catch(err){failT(err)}}
+
+/* ---------- pdf-pages: rotate, delete and reorder pages ---------- */
+async function openPdfPages(f){
+  const{host,mo,sh}=modalShell();sh.innerHTML=`<h2>${tr('إدارة الصفحات','Manage pages')}</h2><p class="sub">${t('sp_load')}</p>`;
+  let src,n;try{src=await pdfLibDoc(f);n=src.getPageCount()}catch(err){closeModal();failT(err);return}
+  if(!host.contains(mo))return;
+  const items=Array.from({length:n},(_,i)=>({i,rot:0})),th={},base=baseOf(f.name),rtl=L==='ar';
+  sh.innerHTML=`<h2>${tr('إدارة الصفحات','Manage pages')}</h2><p class="sub">${tr('دوّر الصفحات أو احذفها أو غيّر ترتيبها، ثم احفظ. التعديل يطلع في ملف جديد.','Rotate, delete or reorder pages, then save. The result is a new file.')}</p><div class="pml" id="pl"></div><div class="row"><button class="btn pri" id="ok">${t('m_save')}</button><button class="btn" id="no">${t('m_cancel')}</button></div>`;
+  const pl=sh.querySelector('#pl'),ok=sh.querySelector('#ok');
+  const tf=(c,rot)=>{const r=rot%180?Math.min(1,c.width/c.height):1;c.style.transform=`rotate(${rot}deg) scale(${r})`};
+  const fill=(cell,it)=>{const c=th[it.i];if(!c)return;const box=cell.querySelector('.pth');if(!box.contains(c))box.append(c);tf(c,it.rot)};
+  const draw=()=>{pl.innerHTML='';
+    items.forEach((it,k)=>{const c=el('div','pmc',`<div class="pth"></div><span class="pn">${it.i+1}</span><div class="pb"><button data-a="b">${svgI(rtl?'right':'left')}</button><button data-a="r">${svgI('rotate')}</button><button data-a="d">${svgI('trash')}</button><button data-a="f">${svgI(rtl?'left':'right')}</button></div>`);c.dataset.i=it.i;
+      c.querySelector('[data-a="b"]').disabled=k===0;c.querySelector('[data-a="f"]').disabled=k===items.length-1;
+      c.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+        if(a==='r'){it.rot=(it.rot+90)%360;fill(c,it);return}
+        if(a==='d')items.splice(k,1);
+        if(a==='b'&&k>0)[items[k-1],items[k]]=[items[k],items[k-1]];
+        if(a==='f'&&k<items.length-1)[items[k+1],items[k]]=[items[k],items[k+1]];
+        draw()};
+      pl.append(c);fill(c,it)});
+    ok.disabled=!items.length};
+  draw();
+  if(n<=100)pdfThumbs(f,100,(i,c)=>{th[i]=c;const cell=pl.querySelector(`.pmc[data-i="${i}"]`),it=items.find(x=>x.i===i);if(cell&&it)fill(cell,it)},()=>host.contains(mo)).catch(()=>{});
+  sh.querySelector('#no').onclick=closeModal;
+  ok.onclick=async()=>{const its=items.map(x=>({...x}));closeModal();
+    try{await withPh(f,tr('تعديل…','Editing…'),async()=>{const d=await PDFLib.PDFDocument.create(),pgs=await d.copyPages(src,its.map(x=>x.i));pgs.forEach((p,k)=>{p.setRotation(PDFLib.degrees((p.getRotation().angle+its[k].rot)%360));d.addPage(p)});return[{blob:new Blob([await d.save()],{type:'application/pdf'}),name:`${base}-edited.pdf`}]});doneT()}
+    catch(err){failT(err)}}}
+
+/* ---------- pdf-numbers: add page numbers ---------- */
+async function openPdfNumbers(f){
+  const{sh}=modalShell();let pos='bc',fmt='n';
+  sh.innerHTML=`<h2>${tr('ترقيم الصفحات','Page numbers')}</h2><p class="sub">${tr('يُضاف رقم لكل صفحة ويُحفظ في ملف جديد.','A number is added to every page and saved as a new file.')}</p><label>${tr('المكان','Position')}</label><div class="row" id="ps"></div><label>${tr('الشكل','Format')}</label><div class="row" id="fm"></div><label for="st">${tr('يبدأ من','Start at')}</label><div class="num"><input type="number" id="st" min="0" value="1"></div><div class="row"><button class="btn pri" id="ok">${t('m_save')}</button><button class="btn" id="no">${t('m_cancel')}</button></div>`;
+  pills(sh.querySelector('#ps'),[['tl',tr('أعلى يسار','Top left')],['tc',tr('أعلى وسط','Top center')],['tr',tr('أعلى يمين','Top right')],['bl',tr('أسفل يسار','Bottom left')],['bc',tr('أسفل وسط','Bottom center')],['br',tr('أسفل يمين','Bottom right')]],pos,v=>pos=v);
+  pills(sh.querySelector('#fm'),[['n','1'],['of','1 / N']],fmt,v=>fmt=v);
+  sh.querySelector('#no').onclick=closeModal;
+  sh.querySelector('#ok').onclick=async()=>{const start=parseInt(sh.querySelector('#st').value)||1,base=baseOf(f.name),p0=pos,f0=fmt;closeModal();
+    try{await withPh(f,tr('ترقيم…','Numbering…'),async()=>{const d=await pdfLibDoc(f),font=await d.embedFont(PDFLib.StandardFonts.Helvetica),pgs=d.getPages(),n=pgs.length;
+      pgs.forEach((p,k)=>{const{width:w,height:h}=p.getSize(),txt=f0==='n'?''+(start+k):`${start+k} / ${start+n-1}`,tw=font.widthOfTextAtSize(txt,11),m=28,x=p0[1]==='c'?(w-tw)/2:p0[1]==='r'?w-m-tw:m,y=p0[0]==='b'?m-6:h-m;p.drawText(txt,{x,y,size:11,font,color:PDFLib.rgb(.2,.2,.2)})});
+      return[{blob:new Blob([await d.save()],{type:'application/pdf'}),name:`${base}-numbered.pdf`}]});doneT()}
+    catch(err){failT(err)}}}
+
+/* ---------- pdf-compress: re-render pages as compressed JPEGs ---------- */
+async function openPdfCompress(f){
+  const{sh}=modalShell();let sc=1.5;
+  sh.innerHTML=`<h2>${tr('ضغط PDF','Compress PDF')}</h2><p class="sub">${tr('تتحول كل صفحة إلى صورة مضغوطة، فيصغر الحجم لكن النص ما يعود قابلاً للتحديد.','Each page becomes a compressed image, so the file gets smaller but the text can no longer be selected.')}</p><label for="q">${t('m_q')} <b id="qv"></b></label><input type="range" id="q" min="30" max="90" value="60"><label>${tr('دقة الصفحات','Page resolution')}</label><div class="row" id="rs"></div><div class="row"><button class="btn pri" id="ok">${t('m_save')}</button><button class="btn" id="no">${t('m_cancel')}</button></div>`;
+  const q=sh.querySelector('#q'),qv=sh.querySelector('#qv');qv.textContent=q.value+'%';q.oninput=()=>qv.textContent=q.value+'%';
+  pills(sh.querySelector('#rs'),[[1,tr('منخفضة','Low')],[1.5,tr('متوسطة','Medium')],[2,tr('عالية','High')]],sc,v=>sc=v);
+  sh.querySelector('#no').onclick=closeModal;
+  sh.querySelector('#ok').onclick=async()=>{const qq=+q.value/100,s0=sc,base=baseOf(f.name);closeModal();
+    try{const made=await withPh(f,tr('ضغط…','Compressing…'),async()=>{await loadScript(LIB.pdflib);const d=await pdfDoc(f),out=await PDFLib.PDFDocument.create();
+      for(let i=1;i<=d.numPages;i++){const p=await d.getPage(i),v1=p.getViewport({scale:1}),vp=p.getViewport({scale:s0}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+        const b=await toB(opaque(c),'image/jpeg',qq),im=await out.embedJpg(new Uint8Array(await b.arrayBuffer())),pg=out.addPage([v1.width,v1.height]);pg.drawImage(im,{x:0,y:0,width:v1.width,height:v1.height})}
+      return[{blob:new Blob([await out.save()],{type:'application/pdf'}),name:`${base}-compressed.pdf`}]});
+      toast(`${fmtSize(f.size)} → ${fmtSize(made[0].size)}`)}
+    catch(err){failT(err)}}}
+
+/* ---------- watermark: text mark on images and PDFs ---------- */
+async function wmCanvas(text,alpha){
+  try{await document.fonts.load('700 80px Thmanyah')}catch(e){}
+  const sz=1200,c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');x.translate(sz/2,sz/2);x.rotate(-Math.PI/6);
+  let fs=sz*.16;const F=s=>`700 ${s}px Thmanyah,"IBM Plex Sans Arabic",sans-serif`;x.font=F(fs);const w=x.measureText(text).width;if(w>sz*.9){fs*=sz*.9/w;x.font=F(fs)}
+  x.direction=/[؀-ۿ]/.test(text)?'rtl':'ltr';x.textAlign='center';x.textBaseline='middle';x.lineWidth=fs*.06;x.strokeStyle=`rgba(255,255,255,${alpha})`;x.strokeText(text,0,0);x.fillStyle=`rgba(90,90,90,${alpha})`;x.fillText(text,0,0);return c}
+async function openWatermark(f){
+  const{sh}=modalShell(),isImg=f.kind==='image';let base0=null;
+  sh.innerHTML=`<h2>${tr('علامة مائية','Watermark')}</h2><label for="tx">${tr('النص','Text')}</label><input type="text" id="tx" dir="auto" value="${tr('سري','Confidential')}"><label for="op">${tr('الشفافية','Opacity')} <b id="ov"></b></label><input type="range" id="op" min="10" max="80" value="30">${isImg?'<canvas class="wmprev" id="pv"></canvas>':''}<div class="row"><button class="btn pri" id="ok">${t('m_save')}</button><button class="btn" id="no">${t('m_cancel')}</button></div>`;
+  const tx=sh.querySelector('#tx'),op=sh.querySelector('#op'),ov=sh.querySelector('#ov');
+  const prev=async()=>{ov.textContent=op.value+'%';if(!isImg)return;const pv=sh.querySelector('#pv');if(!base0)base0=await loadCanvas(f);const k=Math.min(1,600/base0.width);pv.width=Math.round(base0.width*k);pv.height=Math.round(base0.height*k);const x=pv.getContext('2d');x.drawImage(base0,0,0,pv.width,pv.height);const side=Math.min(pv.width,pv.height)*1.05,w=await wmCanvas(tx.value||' ',op.value/100);x.drawImage(w,(pv.width-side)/2,(pv.height-side)/2,side,side)};
+  tx.oninput=prev;op.oninput=prev;prev().catch(()=>{});
+  sh.querySelector('#no').onclick=closeModal;
+  sh.querySelector('#ok').onclick=async()=>{const text=tx.value.trim();if(!text)return;const a=op.value/100,base=baseOf(f.name),fm=sameFmt(f);closeModal();
+    try{await withPh(f,tr('علامة…','Marking…'),async()=>{const wc=await wmCanvas(text,a);
+      if(isImg){const c=await loadCanvas(f),side=Math.min(c.width,c.height)*1.05;c.getContext('2d').drawImage(wc,(c.width-side)/2,(c.height-side)/2,side,side);return[{blob:await enc(c,fm,.95),name:`${base}-watermark.${fm}`}]}
+      const d=await pdfLibDoc(f),png=await new Promise(r=>wc.toBlob(r,'image/png')),im=await d.embedPng(new Uint8Array(await png.arrayBuffer()));
+      d.getPages().forEach(p=>{const{width:w,height:h}=p.getSize(),side=Math.min(w,h)*1.05;p.drawImage(im,{x:(w-side)/2,y:(h-side)/2,width:side,height:side})});
+      return[{blob:new Blob([await d.save()],{type:'application/pdf'}),name:`${base}-watermark.pdf`}]});doneT()}
+    catch(err){failT(err)}}}
+
+/* ---------- scan: photograph or pick pages, clean up, build one PDF ---------- */
+function scaleDown(c,max){const k=Math.min(1,max/Math.max(c.width,c.height));if(k===1)return c;const o=document.createElement('canvas');o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o}
+function enhance(c,mode){
+  if(mode==='orig')return c;
+  const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(c,0,0);
+  const im=x.getImageData(0,0,o.width,o.height),d=im.data,n=o.width*o.height,g=new Uint8Array(n),h=new Uint32Array(256);
+  for(let i=0,j=0;i<n;i++,j+=4){const v=(d[j]*.299+d[j+1]*.587+d[j+2]*.114)|0;g[i]=v;h[v]++}
+  if(mode==='enh'){let lo=0,hi=255,a=0;for(lo=0;lo<255;lo++){a+=h[lo];if(a>=n*.01)break}a=0;for(hi=0;hi<255;hi++){a+=h[hi];if(a>=n*.99)break}const r=Math.max(1,hi-lo);
+    for(let i=0,j=0;i<n;i++,j+=4){const v=Math.max(0,Math.min(255,(g[i]-lo)*255/r));d[j]=d[j+1]=d[j+2]=v}}
+  else{let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,mx=0,th=127;
+    for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)*(mB-mF);if(b>mx){mx=b;th=i}}
+    for(let i=0,j=0;i<n;i++,j+=4){const v=g[i]>th?255:0;d[j]=d[j+1]=d[j+2]=v}}
+  x.putImageData(im,0,0);return o}
+function openScan(){
+  const{sh}=modalShell();let pages=[],mode='enh';
+  sh.innerHTML=`<h2>${tr('مسح مستند','Scan document')}</h2><p class="sub">${tr('صوّر الأوراق أو اختر صورًا، رتّبها، وتتحول كلها إلى ملف PDF واحد.','Photograph pages or pick images, order them, and they become one PDF.')}</p><div class="mgl" id="sl"></div><div class="row"><button class="btn pri" id="cam">${tr('تصوير صفحة','Take a photo')}</button><button class="btn" id="gal">${tr('من الصور','From images')}</button></div><label>${tr('التحسين','Enhancement')}</label><div class="row" id="md"></div><div class="errm" id="er"></div><div class="row"><button class="btn pri" id="ok" disabled>${tr('إنشاء PDF','Create PDF')}</button><button class="btn" id="no">${t('m_cancel')}</button></div>`;
+  const sl=sh.querySelector('#sl'),ok=sh.querySelector('#ok'),er=sh.querySelector('#er');
+  pills(sh.querySelector('#md'),[['orig',tr('الأصل','Original')],['enh',tr('مُحسَّن','Enhanced')],['bw',tr('أبيض وأسود','Black & white')]],mode,v=>mode=v);
+  const draw=()=>{sl.innerHTML='';
+    pages.forEach((p,i)=>{const r=el('div','mgi',`<span class="no">${i+1}</span><span class="ic"></span><span class="nm"><b>${tr('صفحة','Page')} ${i+1}</b><span>${p.width} × ${p.height}</span></span><button class="ib" data-a="up"${i===0?' disabled':''}>${svgI('up')}</button><button class="ib" data-a="down"${i===pages.length-1?' disabled':''}>${svgI('down')}</button><button class="ib" data-a="rm">${svgI('close')}</button>`);
+      const th=document.createElement('canvas');th.width=34;th.height=34;const k=Math.max(34/p.width,34/p.height);th.getContext('2d').drawImage(p,(34-p.width*k)/2,(34-p.height*k)/2,p.width*k,p.height*k);r.querySelector('.ic').append(th);
+      r.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='rm')pages.splice(i,1);if(a==='up'&&i>0)[pages[i-1],pages[i]]=[pages[i],pages[i-1]];if(a==='down'&&i<pages.length-1)[pages[i+1],pages[i]]=[pages[i],pages[i+1]];draw()};
+      sl.append(r)});
+    ok.disabled=!pages.length};
+  const pick=cam=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=!cam;/* camera: no capture attr, the system chooser offers Camera itself and works inside sandboxed views */
+    inp.onchange=async()=>{er.textContent='';for(const file of inp.files){try{pages.push(scaleDown(await loadCanvas({blob:file,ext:extOf(file.name)}),2000))}catch(e){er.textContent=t('t_imgf')}}draw()};inp.click()};
+  sh.querySelector('#cam').onclick=()=>pick(true);sh.querySelector('#gal').onclick=()=>pick(false);sh.querySelector('#no').onclick=closeModal;
+  ok.onclick=async()=>{const list=pages.slice(),m=mode;closeModal();toast(t('soon'));
+    try{const pg=[];for(const p of list)pg.push(await canvasPage(enhance(p,m)));const d=new Date(),p2=n=>String(n).padStart(2,'0'),nf=mk(await makePdf(pg),`scan-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.pdf`,{fresh:true});S.files.unshift(nf);setTimeout(()=>nf.fresh=false,2600);render();toast(tr('تم إنشاء ملف PDF','PDF created'))}
+    catch(err){failT(err)}};
+  draw()}
+
+/* ---------- picker: bottom sheet on touch, command palette on desktop ---------- */
+const PK_IC={png:'img',jpg:'img',webp:'img',bmp:'img',avif:'img',heic:'img',pdf:'pdf',txt:'text',wav:'music',mp3:'music'};
+function pickItems(f){const out=[];for(const m of ['convert','tools','actions']){for(const s of segsFor(f,m)){if(s.off)continue;out.push({m,id:s.id,label:m==='convert'?tr('إلى ','To ')+s.label:s.label,icon:s.icon||PK_IC[s.id]||'file'})}}return out}
+function openPicker(files){
+  hideWheel();const f=files[0],{mo,sh}=modalShell(),multi=files.length>1,title=multi?t('files_n',files.length):f.name,sub=multi?'':`${t('k_'+f.kind)} · ${fmtSize(f.size)}`,items=pickItems(f);
+  const go=it=>{closeModal();run(files,it.m,it.id)};
+  if(TOUCH){
+    mo.classList.add('bs');sh.classList.add('bsh');let cur=effMode(f,S.mode);
+    sh.innerHTML=`<div class="vh"><div style="min-width:0"><h2 dir="auto" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(title)}</h2><span class="sub" style="font-size:12px">${sub}</span></div><button class="btn" id="px" aria-label="close">✕</button></div><div class="seg3" id="tb">${['convert','tools','actions'].map(k=>`<button data-m="${k}" style="flex:1">${t(k)}</button>`).join('')}</div><div class="pkg" id="gr"></div>`;
+    const tb=sh.querySelector('#tb'),gr=sh.querySelector('#gr');
+    const draw=()=>{tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===cur));gr.innerHTML='';const list=items.filter(i=>i.m===cur);
+      if(!list.length){gr.style.display='block';gr.innerHTML=`<p class="sub">${cur==='tools'?t('w_none_t'):t('w_none_c')}</p>`;return}gr.style.display='grid';
+      list.forEach(it=>{const b=el('button','pkt',`${svgI(it.icon)}<span>${esc(it.label)}</span>`);b.onclick=()=>go(it);gr.append(b)})};
+    tb.onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.m;S.mode=cur;store.set('mode',cur);draw()};
+    sh.querySelector('#px').onclick=closeModal;draw();return}
+  mo.classList.add('pal');sh.classList.add('palh');let idx=0,shown=items;
+  const gl={convert:t('convert'),tools:t('tools'),actions:t('actions')};
+  sh.innerHTML=`<div class="pkh"><b dir="auto">${esc(title)}</b><span>${sub}</span></div><input type="text" id="q" autocomplete="off" placeholder="${tr('ابحث عن أمر…','Search commands…')}"><div class="pkl" id="ls"></div>`;
+  const q=sh.querySelector('#q'),ls=sh.querySelector('#ls');
+  const draw=()=>{ls.innerHTML='';shown.forEach((it,i)=>{const r=el('button','pkr'+(i===idx?' on':''),`${svgI(it.icon)}<span>${esc(it.label)}</span><span class="gl">${gl[it.m]}</span>`);r.onclick=()=>go(it);r.onmousemove=()=>{if(idx!==i){idx=i;ls.querySelectorAll('.pkr').forEach((x,k)=>x.classList.toggle('on',k===i))}};ls.append(r)});
+    if(!shown.length)ls.innerHTML=`<p class="sub" style="padding:8px 10px">${t('w_none_c')}</p>`};
+  const mv=()=>{ls.querySelectorAll('.pkr').forEach((x,k)=>{x.classList.toggle('on',k===idx);if(k===idx)x.scrollIntoView({block:'nearest'})})};
+  q.oninput=()=>{const s=q.value.trim().toLowerCase();shown=s?items.filter(i=>i.label.toLowerCase().includes(s)||gl[i.m].toLowerCase().includes(s)):items;idx=0;draw()};
+  q.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();idx=Math.min(shown.length-1,idx+1);mv()}else if(e.key==='ArrowUp'){e.preventDefault();idx=Math.max(0,idx-1);mv()}else if(e.key==='Enter'){e.preventDefault();if(shown[idx])go(shown[idx])}};
+  draw();setTimeout(()=>q.focus(),30)}
+
+/* ---------- enhance: AI upscaling with UpscalerJS and ESRGAN slim (MIT), runs on the device ---------- */
+const ENH={file:null,scale:2,busy:false,msg:'',err:'',res:null};
+const ENH_LIBS={tf:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',up:'https://cdn.jsdelivr.net/npm/upscaler@1.0.0-beta.19/dist/browser/umd/upscaler.min.js'};
+async function enhanceRun(f,scale,onP){
+  await loadScript(ENH_LIBS.tf);await loadScript(ENH_LIBS.up);
+  const Up=(window.Upscaler&&window.Upscaler.default)||window.Upscaler;if(!Up)throw new Error(tr('تعذّر تحميل محرك التحسين','Could not load the enhance engine'));
+  let c=await loadCanvas(f);const lim=Math.sqrt(12e6/(scale*scale*c.width*c.height));if(lim<1)c=scaleDown(c,Math.floor(Math.max(c.width,c.height)*lim));
+  onP(tr('جارٍ تحميل النموذج…','Loading the model…'));
+  const mUrl=`https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-slim@1.0.0/models/x${scale}/model.json`;
+  /* model-check: fail early with a clear message if the model file can't be downloaded */
+  try{const rr=await fetch(mUrl);if(!rr.ok)throw new Error('http '+rr.status)}catch(e){throw new Error(tr('تعذّر تنزيل النموذج من الإنترنت','Could not download the model')+' ('+((e&&e.message)||e)+')')}
+  const up=new Up({model:{path:mUrl,scale,modelType:'layers',inputRange:[0,255],outputRange:[0,255]}});
+  try{const out=await up.upscale(c,{patchSize:64,padding:4,progress:p=>onP(tr('جارٍ التحسين ','Enhancing ')+Math.round(p*100)+'%')});/* data-url-to-blob: decode by hand, because fetch() on data: URLs can be blocked in sandboxed pages */
+    const bin=atob(String(out).split(',')[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const blob=new Blob([u8],{type:'image/png'});return{blob,w:c.width*scale,h:c.height*scale}}
+  finally{try{up.dispose()}catch(e){}}}
+
+/* enhance-page: pick an image, choose the scale, enhance, compare, save */
+/* enhance-page v2: big preview, scale buttons, one main action, before/after slider */
+function renderEnhance(w){
+  let f=ENH.file;if(f&&!byId(f.id))f=ENH.file=null;
+  w.innerHTML=`<div><h1>${tr('تحسين الصور','Enhance images')}</h1><p class="sub">${tr('تكبير وتحسين بالذكاء الاصطناعي داخل جهازك، والصورة ما تنرفع لأي مكان.','AI upscaling on your device. Your image is never uploaded.')}</p></div><div id="eh" style="display:flex;flex-direction:column;gap:16px"></div>`;
+  const eh=w.querySelector('#eh');
+  if(!f){
+    const imgs=S.files.filter(x=>!x.ph&&x.kind==='image');
+    eh.innerHTML=`<button class="ehdrop" id="up">${svgI('share')}<b>${tr('اختر صورة','Choose an image')}</b><span class="sub">${tr('من جهازك','From your device')}</span></button>${imgs.length?`<div><h2 style="margin:0 0 8px">${tr('أو من مساحة العمل','Or from your workspace')}</h2><div class="ehs" id="ig"></div></div>`:''}`;
+    const ig=eh.querySelector('#ig');if(ig)imgs.forEach(x=>{const b=el('button','th',thumbHTML(x));b.title=x.name;b.onclick=()=>{ENH.file=x;ENH.res=null;ENH.err='';renderPage()};ig.append(b)});
+    eh.querySelector('#up').onclick=()=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const added=addFiles([...inp.files],null,true).filter(x=>x.kind==='image');if(added[0]){ENH.file=added[0];ENH.res=null;ENH.err=''}renderPage()};inp.click()};
+    return}
+  const r=ENH.res&&ENH.res.fid===f.id?ENH.res:null;
+  const stage=r?`<div class="ehstage"><img src="${r.url}" alt=""><div class="ehov"><img src="${f.url||''}" alt=""></div><div class="ehline"></div><div class="ehkn">↔</div><span class="ehtag" style="left:10px">${tr('قبل','Before')}</span><span class="ehtag" style="right:10px">${tr('بعد','After')}</span><input class="ehrg" type="range" min="0" max="100" value="50" aria-label="${tr('مقارنة قبل وبعد','Compare before and after')}"></div>`:`<div class="ehstage"><img src="${f.url||''}" alt=""></div>`;
+  eh.innerHTML=stage+`<section class="panel"><div class="opt"><div style="min-width:0"><b dir="auto" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</b><span class="out" id="dm"></span></div><button class="btn" id="chg"${ENH.busy?' disabled':''}>${tr('تغيير','Change')}</button></div><div><div class="sub" style="margin-bottom:6px">${tr('مقدار التكبير','Scale')}</div><div class="seg3" id="sc">${[2,3,4].map(v=>`<button data-v="${v}" style="flex:1" class="${ENH.scale===v?'on':''}">×${v}</button>`).join('')}</div></div><button class="btn pri ehgo" id="go"${ENH.busy?' disabled':''}>${ENH.busy?tr('جارٍ التحسين…','Enhancing…'):r?tr('تحسين مرة ثانية','Enhance again'):tr('تحسين','Enhance')}</button>${ENH.busy?`<div class="ehbar"><i id="bar"></i></div><div class="sub" id="pr">${esc(ENH.msg)}</div>`:''}<div class="errm" id="er">${esc(ENH.err||'')}</div>${r?`<div class="row"><button class="btn pri" id="sv" style="flex:1">${tr('حفظ في مساحة العمل','Save to workspace')}</button><button class="btn" id="dl" style="flex:1">${t('a_download')}</button></div>`:''}<p class="sub" style="font-size:13px">${tr('الصور الكبيرة تُصغّر تلقائياً قبل المعالجة عشان ما تخلص ذاكرة الجهاز، وكل ما زاد التكبير كان أبطأ.','Large images are shrunk before processing so the device does not run out of memory, and bigger scales are slower.')}</p></section>`;
+  let dim=null;const updDim=()=>{const d=eh.querySelector('#dm');if(d&&dim)d.textContent=`${dim[0]} × ${dim[1]}  →  ${dim[0]*ENH.scale} × ${dim[1]*ENH.scale}`};
+  {const im=new Image();im.onload=()=>{dim=[im.naturalWidth,im.naturalHeight];updDim()};im.src=f.url||''}
+  eh.querySelector('#sc').onclick=e=>{const b=e.target.closest('button');if(!b)return;ENH.scale=+b.dataset.v;eh.querySelectorAll('#sc button').forEach(x=>x.classList.toggle('on',x===b));updDim()};
+  eh.querySelector('#chg').onclick=()=>{ENH.file=null;ENH.res=null;ENH.err='';renderPage()};
+  const rg=eh.querySelector('.ehrg');if(rg){const ov=eh.querySelector('.ehov'),ln=eh.querySelector('.ehline'),kn=eh.querySelector('.ehkn');rg.oninput=()=>{const v=+rg.value;ov.style.clipPath=`inset(0 ${100-v}% 0 0)`;ln.style.left=v+'%';kn.style.left=v+'%'}}
+  eh.querySelector('#go').onclick=()=>{if(ENH.busy)return;const sc=ENH.scale;ENH.busy=true;ENH.err='';ENH.msg=tr('جارٍ تحميل المحرك…','Loading the engine…');renderPage();
+    enhanceRun(f,sc,m=>{ENH.msg=m;const pr=document.querySelector('#pr');if(pr)pr.textContent=m;const mm=String(m).match(/(\d+)%/),bar=document.querySelector('#bar');if(mm&&bar)bar.style.width=Math.max(3,+mm[1])+'%'})
+      .then(o=>{ENH.res={fid:f.id,blob:o.blob,url:URL.createObjectURL(o.blob),w:o.w,h:o.h,scale:sc}})
+      .catch(e=>{console.error(e);ENH.err=tr('تعذّر التحسين: ','Could not enhance: ')+((e&&e.message)||e)})
+      .finally(()=>{ENH.busy=false;if(S.page==='enhance')renderPage()})};
+  if(r){eh.querySelector('#sv').onclick=()=>{const nf=mk(r.blob,`${baseOf(f.name)}-x${r.scale}.png`,{fresh:true});insertAfter(f.id,nf);setTimeout(()=>nf.fresh=false,2600);render();toast(tr('حُفظت في مساحة العمل','Saved to workspace'))};
+    eh.querySelector('#dl').onclick=()=>saveFile(mk(r.blob,`${baseOf(f.name)}-x${r.scale}.png`))}}
+
+function renderEnhanceOld(w){
+  w.innerHTML=`<div><h1>${tr('تحسين الصور','Enhance images')}</h1><p class="sub">${tr('يكبّر الصورة ويحسّن تفاصيلها بالذكاء الاصطناعي داخل جهازك، والصورة ما تنرفع لأي مكان. أول مرة يحمّل المحرك والنموذج من الإنترنت.','Upscales and sharpens your image with AI on your device, and the image is never uploaded. The first time, the engine and model download from the internet.')}</p></div><section class="panel" id="eh"></section>`;
+  const eh=w.querySelector('#eh');let f=ENH.file;if(f&&!byId(f.id)){f=ENH.file=null}
+  if(!f){
+    const imgs=S.files.filter(x=>!x.ph&&x.kind==='image');
+    eh.innerHTML=`<h2>${tr('اختر صورة','Pick an image')}</h2>${imgs.length?'<div class="grid" id="ig"></div>':`<p class="sub">${tr('ما عندك صور في مساحة العمل.','No images in your workspace.')}</p>`}<div class="row"><button class="btn pri" id="up">${tr('من جهازك','From your device')}</button></div>`;
+    const ig=eh.querySelector('#ig');if(ig)imgs.forEach(x=>{const c=el('div','card',`<div class="thumb">${thumbHTML(x)}</div><div class="meta"><b dir="auto">${esc(x.name)}</b><span>${fmtSize(x.size)}</span></div>`);c.onclick=()=>{ENH.file=x;ENH.res=null;ENH.err='';renderPage()};ig.append(c)});
+    eh.querySelector('#up').onclick=()=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const added=addFiles([...inp.files],null,true).filter(x=>x.kind==='image');if(added[0]){ENH.file=added[0];ENH.res=null;ENH.err=''}renderPage()};inp.click()};
+    return}
+  const r=ENH.res&&ENH.res.fid===f.id?ENH.res:null;
+  eh.innerHTML=`<div class="mgi"><span class="ic">${thumbHTML(f)}</span><span class="nm"><b dir="auto">${esc(f.name)}</b><span>${fmtSize(f.size)}</span></span><button class="btn" id="chg"${ENH.busy?' disabled':''}>${tr('تغيير','Change')}</button></div><label>${tr('مقدار التكبير','Scale')}</label><div class="row" id="sc"></div><p class="sub">${tr('كل ما كبّرت أكثر كان أبطأ. الصور الكبيرة تُصغّر تلقائياً قبل المعالجة عشان ما تخلص ذاكرة الجهاز.','Larger scales are slower. Big images are shrunk automatically before processing so the device does not run out of memory.')}</p><div class="row"><button class="btn pri" id="go"${ENH.busy?' disabled':''}>${ENH.busy?tr('جارٍ التحسين…','Enhancing…'):tr('تحسين','Enhance')}</button></div><div class="out" id="pr">${ENH.busy?esc(ENH.msg):''}</div><div class="errm" id="er">${esc(ENH.err||'')}</div>${r?`<div class="row" style="align-items:flex-start;flex-wrap:nowrap"><figure style="flex:1;margin:0;min-width:0"><img class="vimg" style="width:100%" src="${f.url||''}" alt=""><figcaption class="sub">${tr('قبل','Before')}</figcaption></figure><figure style="flex:1;margin:0;min-width:0"><img class="vimg" style="width:100%" src="${r.url}" alt=""><figcaption class="sub">${tr('بعد','After')} · ${r.w} × ${r.h}</figcaption></figure></div><div class="row"><button class="btn pri" id="sv">${tr('حفظ في مساحة العمل','Save to workspace')}</button><button class="btn" id="dl">${t('a_download')}</button></div>`:''}`;
+  pills(eh.querySelector('#sc'),[[2,'×2'],[3,'×3'],[4,'×4']],ENH.scale,v=>{ENH.scale=v});
+  eh.querySelector('#chg').onclick=()=>{ENH.file=null;ENH.res=null;ENH.err='';renderPage()};
+  eh.querySelector('#go').onclick=()=>{if(ENH.busy)return;const sc=ENH.scale;ENH.busy=true;ENH.err='';ENH.msg=tr('جارٍ تحميل المحرك…','Loading the engine…');renderPage();
+    enhanceRun(f,sc,m=>{ENH.msg=m;const pr=document.querySelector('#pr');if(pr)pr.textContent=m})
+      .then(o=>{ENH.res={fid:f.id,blob:o.blob,url:URL.createObjectURL(o.blob),w:o.w,h:o.h,scale:sc}})
+      .catch(e=>{console.error(e);ENH.err=tr('تعذّر التحسين: ','Could not enhance: ')+((e&&e.message)||e)})
+      .finally(()=>{ENH.busy=false;if(S.page==='enhance')renderPage()})};
+  if(r){eh.querySelector('#sv').onclick=()=>{const nf=mk(r.blob,`${baseOf(f.name)}-x${r.scale}.png`,{fresh:true});insertAfter(f.id,nf);setTimeout(()=>nf.fresh=false,2600);render();toast(tr('حُفظت في مساحة العمل','Saved to workspace'))};
+    eh.querySelector('#dl').onclick=()=>saveFile(mk(r.blob,`${baseOf(f.name)}-x${r.scale}.png`))}}
+
 /* ---------- init ---------- */
 $('#fileIn').onchange=e=>{addFiles([...e.target.files],null,true);e.target.value=''};
 try{const c=document.createElement('canvas');c.width=c.height=2;c.toBlob(b=>{S.avif=!!b&&b.type==='image/avif'},'image/avif')}catch(e){}
@@ -824,7 +1294,7 @@ async function checkUpdate(manual){
 setTimeout(()=>{if(nativeKind()!=='web'||/github\.io|^localhost/.test(location.hostname))checkUpdate(false)},4000);
 
 /* ---------- terms & conditions ---------- */
-const TERMS_VER='2026-10-19';let termsOK=false;
+const TERMS_VER='2026-12-05';let termsOK=false;
 function renderTermsAgain(){const h=$('#terms');if(h&&!h.hidden)drawTerms()}
 function drawTerms(){const h=$('#terms'),ro=h._ro,dec=h._dec;
   const body=[1,2,3,4,5,6,7,8,9].map(i=>`<section><h3>${t('tm'+i+'_t')}</h3><p>${t('tm'+i)}</p></section>`).join('');
