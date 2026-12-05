@@ -60,40 +60,71 @@ jobs:
           cp "$MA" /tmp/MainActivity.base
           echo "$MA" > /tmp/MA.path
 
-      # TURBO MODEL: download the ESRGAN TFLite file, or convert it from TF Hub
-      - name: Turbo model
+      # REAL-ESRGAN MODEL: download realesr-general-x4v3 weights and export to ONNX (fixed 128px tile)
+      - name: Real-ESRGAN model
         id: model
         continue-on-error: true
         run: |
-          mkdir -p android-app/android/app/src/main/assets
-          M=android-app/android/app/src/main/assets/esrgan.tflite
-          ok() { [ -s "$M" ] && [ "$(stat -c%s "$M")" -gt 1000000 ] && [ "$(dd if="$M" bs=1 skip=4 count=4 2>/dev/null)" = "TFL3" ]; }
-          curl -fsSL -m 180 "https://tfhub.dev/captain-pool/lite-model/esrgan-tf2/1?lite-format=tflite" -o "$M" || true
-          if ! ok; then
-            echo "Direct download failed, converting from TF Hub"
-            python3 -m venv /tmp/tfenv
-            /tmp/tfenv/bin/pip install --quiet tensorflow tensorflow-hub
-            /tmp/tfenv/bin/python - <<'PY'
-          import tensorflow as tf, tensorflow_hub as hub
-          model = hub.load("https://tfhub.dev/captain-pool/esrgan-tf2/1")
-          f = model.signatures[tf.saved_model.DEFAULT_SERVING_SIGNATURE_DEF_KEY]
-          f.inputs[0].set_shape([1, 50, 50, 3])
-          conv = tf.lite.TFLiteConverter.from_concrete_functions([f], model)
-          conv.optimizations = [tf.lite.Optimize.DEFAULT]
-          open("esrgan_conv.tflite", "wb").write(conv.convert())
-          PY
-            cp esrgan_conv.tflite "$M"
-          fi
-          ok
-          ls -l "$M"
+          mkdir -p android-app/android/app/src/main/assets /tmp/esr
+          W=/tmp/esr/w.pth
+          curl -fsSL -m 180 "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth" -o $W || \
+          curl -fsSL -m 180 "https://huggingface.co/jhj0517/realesr-general-x4v3/resolve/main/realesr-general-x4v3.pth" -o $W
+          ls -l $W
+          cat > /tmp/esr/export_model.py <<'PY'
+          # EXPORT REAL-ESRGAN: build SRVGGNetCompact (realesr-general-x4v3), load weights, export fixed-tile ONNX
+          import sys, torch, torch.nn as nn, torch.nn.functional as F
+          T = int(sys.argv[3]) if len(sys.argv) > 3 else 128
 
-      # TURBO PLUGIN: Java sources and TFLite libraries
-      - name: Turbo plugin
+          class SRVGGNetCompact(nn.Module):
+              def __init__(self, nf=64, nc=32, up=4):
+                  super().__init__()
+                  self.up = up
+                  self.body = nn.ModuleList()
+                  self.body.append(nn.Conv2d(3, nf, 3, 1, 1))
+                  self.body.append(nn.PReLU(num_parameters=nf))
+                  for _ in range(nc):
+                      self.body.append(nn.Conv2d(nf, nf, 3, 1, 1))
+                      self.body.append(nn.PReLU(num_parameters=nf))
+                  self.body.append(nn.Conv2d(nf, 3 * up * up, 3, 1, 1))
+                  self.upsampler = nn.PixelShuffle(up)
+              def forward(self, x):
+                  o = x
+                  for l in self.body:
+                      o = l(o)
+                  o = self.upsampler(o)
+                  return o + F.interpolate(x, scale_factor=self.up, mode='nearest')
+
+          m = SRVGGNetCompact()
+          sd = torch.load(sys.argv[1], map_location='cpu')
+          sd = sd.get('params', sd)
+          m.load_state_dict(sd, strict=True)
+          m.eval()
+          x = torch.rand(1, 3, T, T)
+          kw = dict(opset_version=17, input_names=['input'], output_names=['output'])
+          try:
+              torch.onnx.export(m, x, sys.argv[2], dynamo=False, **kw)
+          except TypeError:
+              torch.onnx.export(m, x, sys.argv[2], **kw)
+          import onnxruntime as ort, numpy as np
+          s = ort.InferenceSession(sys.argv[2], providers=['CPUExecutionProvider'])
+          y = s.run(None, {'input': x.numpy()})[0]
+          with torch.no_grad():
+              r = m(x).numpy()
+          print('out', y.shape, 'maxdiff', float(np.abs(y - r).max()))
+          assert y.shape == (1, 3, T * 4, T * 4) and np.abs(y - r).max() < 1e-3
+          PY
+          python3 -m venv /tmp/esr/venv
+          /tmp/esr/venv/bin/pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu || /tmp/esr/venv/bin/pip install --quiet torch
+          /tmp/esr/venv/bin/pip install --quiet onnx onnxscript onnxruntime numpy
+          /tmp/esr/venv/bin/python /tmp/esr/export_model.py $W android-app/android/app/src/main/assets/realesr.onnx 128
+          ls -l android-app/android/app/src/main/assets/realesr.onnx
+
+      # ENHANCE PLUGIN: Java sources and ONNX Runtime library
+      - name: Enhance plugin
         id: plug
         if: steps.model.outcome == 'success'
         continue-on-error: true
         run: |
-          APP=android-app/android/app/src/main
           MA=$(cat /tmp/MA.path)
           PKG=$(grep -m1 '^package' "$MA" | sed -E 's/package ([^;]+);/\1/')
           DIR=$(dirname "$MA")
@@ -116,6 +147,9 @@ jobs:
           cat > "$DIR/EnhancePlugin.java" <<'JAVA'
           package __PKG__;
 
+          import ai.onnxruntime.OnnxTensor;
+          import ai.onnxruntime.OrtEnvironment;
+          import ai.onnxruntime.OrtSession;
           import android.graphics.Bitmap;
           import android.graphics.BitmapFactory;
           import android.net.Uri;
@@ -131,66 +165,46 @@ jobs:
           import java.io.InputStream;
           import java.nio.ByteBuffer;
           import java.nio.ByteOrder;
-          import org.tensorflow.lite.Interpreter;
-          import org.tensorflow.lite.gpu.GpuDelegate;
+          import java.nio.FloatBuffer;
+          import java.util.Collections;
 
-          /* ENHANCE NATIVE: ESRGAN x4 through TensorFlow Lite, 50x50 tiles with 4px overlap */
+          /* ENHANCE NATIVE: Real-ESRGAN (realesr-general-x4v3) through ONNX Runtime, 128px tiles with 10px overlap */
           @CapacitorPlugin(name = "Enhance")
           public class EnhancePlugin extends Plugin {
-              private static final int IN = 50, PAD = 4, CORE = 42, OUT = 200;
-              private Interpreter interp;
-              private GpuDelegate gpu;
-              private String mode = "";
-              private ByteBuffer modelBuf;
+              private static final int T = 128, PAD = 10, CORE = 108, OT = 512;
+              private OrtEnvironment env;
+              private OrtSession session;
               private volatile boolean cancelled = false;
 
-              /* load the model file from assets into a direct buffer */
-              private ByteBuffer model() throws Exception {
-                  if (modelBuf != null) return modelBuf;
-                  InputStream is = getContext().getAssets().open("esrgan.tflite");
+              /* load the ONNX model from assets and open a session */
+              private void open() throws Exception {
+                  if (session != null) return;
+                  InputStream is = getContext().getAssets().open("realesr.onnx");
                   ByteArrayOutputStream bo = new ByteArrayOutputStream();
                   byte[] buf = new byte[65536];
                   int n;
                   while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
                   is.close();
-                  byte[] all = bo.toByteArray();
-                  ByteBuffer b = ByteBuffer.allocateDirect(all.length);
-                  b.order(ByteOrder.nativeOrder());
-                  b.put(all);
-                  b.rewind();
-                  modelBuf = b;
-                  return b;
+                  env = OrtEnvironment.getEnvironment();
+                  OrtSession.SessionOptions so = new OrtSession.SessionOptions();
+                  so.setIntraOpNumThreads(Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors())));
+                  so.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+                  session = env.createSession(bo.toByteArray(), so);
               }
 
-              /* build the interpreter, GPU first and CPU as fallback */
-              private void build(boolean useGpu) throws Exception {
-                  closeInterp();
-                  Interpreter.Options o = new Interpreter.Options();
-                  if (useGpu) {
-                      gpu = new GpuDelegate();
-                      o.addDelegate(gpu);
-                      mode = "gpu";
-                  } else {
-                      o.setNumThreads(4);
-                      mode = "cpu";
-                  }
-                  interp = new Interpreter(model(), o);
-              }
-
-              private void closeInterp() {
-                  try { if (interp != null) interp.close(); } catch (Throwable t) { }
-                  try { if (gpu != null) gpu.close(); } catch (Throwable t) { }
-                  interp = null;
-                  gpu = null;
+              private void closeSession() {
+                  try { if (session != null) session.close(); } catch (Throwable t) { }
+                  session = null;
               }
 
               private static int clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
-              private static int c8(float v) { int i = Math.round(v); return i < 0 ? 0 : (i > 255 ? 255 : i); }
+              private static int c8(float v) { int i = Math.round(v * 255f); return i < 0 ? 0 : (i > 255 ? 255 : i); }
 
               @PluginMethod
               public void info(PluginCall call) {
                   JSObject r = new JSObject();
                   r.put("available", true);
+                  r.put("engine", "real-esrgan");
                   call.resolve(r);
               }
 
@@ -215,24 +229,10 @@ jobs:
                           } catch (Throwable e) {
                               call.reject("native enhance failed: " + e);
                           } finally {
-                              closeInterp();
+                              closeSession();
                           }
                       }
                   }).start();
-              }
-
-              private void runTile(ByteBuffer inBuf, ByteBuffer outBuf) throws Exception {
-                  try {
-                      inBuf.rewind();
-                      outBuf.rewind();
-                      interp.run(inBuf, outBuf);
-                  } catch (RuntimeException e) {
-                      if (!"gpu".equals(mode)) throw e;
-                      build(false);
-                      inBuf.rewind();
-                      outBuf.rewind();
-                      interp.run(inBuf, outBuf);
-                  }
               }
 
               private JSObject work(String b64, int scale) throws Exception {
@@ -247,10 +247,11 @@ jobs:
                   final int OW = W * scale, OH = H * scale;
                   int[] out = new int[OW * OH];
 
-                  try { build(true); } catch (Throwable t) { build(false); }
-                  ByteBuffer inBuf = ByteBuffer.allocateDirect(IN * IN * 3 * 4).order(ByteOrder.nativeOrder());
-                  ByteBuffer outBuf = ByteBuffer.allocateDirect(OUT * OUT * 3 * 4).order(ByteOrder.nativeOrder());
-                  float[] arr = new float[OUT * OUT * 3];
+                  open();
+                  String inName = session.getInputNames().iterator().next();
+                  FloatBuffer inF = ByteBuffer.allocateDirect(3 * T * T * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+                  float[] arr = new float[3 * OT * OT];
+                  final int plane = T * T;
 
                   int tilesX = (W + CORE - 1) / CORE, tilesY = (H + CORE - 1) / CORE, total = tilesX * tilesY, done = 0;
                   for (int ty = 0; ty < tilesY; ty++) {
@@ -258,28 +259,39 @@ jobs:
                           if (cancelled) throw new Exception("cancelled");
                           int x0 = tx * CORE, y0 = ty * CORE;
                           int cw = Math.min(CORE, W - x0), ch = Math.min(CORE, H - y0);
-                          inBuf.rewind();
-                          for (int yy = 0; yy < IN; yy++) {
+                          /* fill NCHW planes, edges are clamped */
+                          for (int yy = 0; yy < T; yy++) {
                               int sy = clamp(y0 - PAD + yy, 0, H - 1);
-                              for (int xx = 0; xx < IN; xx++) {
+                              for (int xx = 0; xx < T; xx++) {
                                   int sx = clamp(x0 - PAD + xx, 0, W - 1);
                                   int p = px[sy * W + sx];
-                                  inBuf.putFloat((p >> 16) & 0xFF);
-                                  inBuf.putFloat((p >> 8) & 0xFF);
-                                  inBuf.putFloat(p & 0xFF);
+                                  int i = yy * T + xx;
+                                  inF.put(i, ((p >> 16) & 0xFF) / 255f);
+                                  inF.put(plane + i, ((p >> 8) & 0xFF) / 255f);
+                                  inF.put(2 * plane + i, (p & 0xFF) / 255f);
                               }
                           }
-                          runTile(inBuf, outBuf);
-                          outBuf.rewind();
-                          outBuf.asFloatBuffer().get(arr);
+                          inF.rewind();
+                          OnnxTensor tin = OnnxTensor.createTensor(env, inF, new long[]{1, 3, T, T});
+                          OrtSession.Result res = null;
+                          try {
+                              res = session.run(Collections.singletonMap(inName, tin));
+                              OnnxTensor o = (OnnxTensor) res.get(0);
+                              FloatBuffer fb = o.getFloatBuffer();
+                              fb.rewind();
+                              fb.get(arr, 0, arr.length);
+                          } finally {
+                              if (res != null) res.close();
+                              tin.close();
+                          }
 
-                          int tw = cw * 4, th = ch * 4;
+                          int tw = cw * 4, th = ch * 4, oplane = OT * OT;
                           int[] tile = new int[tw * th];
                           for (int yy = 0; yy < th; yy++) {
                               int oy = PAD * 4 + yy;
                               for (int xx = 0; xx < tw; xx++) {
-                                  int i = (oy * OUT + PAD * 4 + xx) * 3;
-                                  tile[yy * tw + xx] = 0xFF000000 | (c8(arr[i]) << 16) | (c8(arr[i + 1]) << 8) | c8(arr[i + 2]);
+                                  int i = oy * OT + PAD * 4 + xx;
+                                  tile[yy * tw + xx] = 0xFF000000 | (c8(arr[i]) << 16) | (c8(arr[oplane + i]) << 8) | c8(arr[2 * oplane + i]);
                               }
                           }
                           int dw = cw * scale, dh = ch * scale;
@@ -303,7 +315,7 @@ jobs:
                           notifyListeners("progress", ev);
                       }
                   }
-                  closeInterp();
+                  closeSession();
 
                   Bitmap ob = Bitmap.createBitmap(out, OW, OH, Bitmap.Config.ARGB_8888);
                   File dir = getContext().getCacheDir();
@@ -319,23 +331,22 @@ jobs:
                   r.put("path", Uri.fromFile(f).toString());
                   r.put("w", OW);
                   r.put("h", OH);
-                  r.put("mode", mode);
+                  r.put("mode", "real-esrgan");
                   r.put("ms", System.currentTimeMillis() - t0);
                   return r;
               }
           }
           JAVA
           sed -i "s/__PKG__/$PKG/" "$DIR/MainActivity.java" "$DIR/EnhancePlugin.java"
+          sed -i -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" android-app/android/variables.gradle || true
           cat >> android-app/android/app/build.gradle <<EOF
 
           dependencies {
-              implementation 'org.tensorflow:tensorflow-lite:2.14.0'
-              implementation 'org.tensorflow:tensorflow-lite-gpu:2.14.0'
-              implementation 'org.tensorflow:tensorflow-lite-gpu-api:2.14.0'
+              implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.17.1'
           }
           EOF
 
-      - name: Build APK (with Turbo)
+      - name: Build APK (with Real-ESRGAN)
         id: b1
         if: steps.plug.outcome == 'success'
         continue-on-error: true
@@ -350,7 +361,7 @@ jobs:
           cp $D/build.gradle.base $D/build.gradle
           MA=$(cat /tmp/MA.path)
           cp /tmp/MainActivity.base "$MA"
-          rm -f "$(dirname "$MA")/EnhancePlugin.java" $D/src/main/assets/esrgan.tflite
+          rm -f "$(dirname "$MA")/EnhancePlugin.java" $D/src/main/assets/realesr.onnx
           cd android-app/android && ./gradlew assembleDebug
 
       - id: v
@@ -363,6 +374,7 @@ jobs:
         with:
           tag_name: v${{ steps.v.outputs.V }}
           name: Hawwil v${{ steps.v.outputs.V }} (experimental)
-          body: "Experimental. Android build: ${{ steps.b1.outcome == 'success' && 'includes native Turbo AI enhance' || 'standard (Turbo could not be built)' }}. Windows: Hawwil Setup (installer) or Hawwil (portable). Android: Hawwil.apk"
+          body: "Experimental. Android build: ${{ steps.b1.outcome == 'success' && 'includes native Real-ESRGAN enhance' || 'standard (Real-ESRGAN could not be built)' }}. Windows: Hawwil Setup (installer) or Hawwil (portable). Android: Hawwil.apk"
           make_latest: true
           files: Hawwil.apk
+
