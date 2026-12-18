@@ -1,0 +1,592 @@
+# ANDROID BUILD (experimental): normal app plus native AI enhance (TensorFlow Lite ESRGAN).
+# If the native part cannot be built, the workflow falls back to the standard APK automatically.
+name: Build Android app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android-app/**', 'web/index.html', 'web/version.json']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+
+      # PREPARE: Capacitor project
+      - name: Prepare Capacitor project
+        working-directory: android-app
+        run: |
+          mkdir -p www
+          cp ../web/index.html www/index.html
+          cp ../web/icon.svg www/icon.svg
+          npm install
+          npx cap add android
+          npx cap sync android
+          npm install --no-save @capacitor/assets
+          npx capacitor-assets generate --android --assetPath assets
+
+      # SIGNING: fixed key and a rising versionCode so updates install over the old app
+      - name: Use fixed signing key and bump versionCode
+        run: |
+          G=android-app/android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" $G
+          cat >> $G <<EOF
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file("$GITHUB_WORKSPACE/android-app/debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+          }
+          EOF
+          grep -n "versionCode" $G
+
+      # CAMERA PERMISSION: needed so the live camera (QR scan, document scan) can open inside the app
+      - name: Camera permission
+        run: |
+          python3 - <<'PY'
+          p = 'android-app/android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          add = ''
+          if 'android.permission.CAMERA' not in s:
+              add += '    <uses-permission android:name="android.permission.CAMERA" />\n'
+          if 'android.hardware.camera"' not in s:
+              add += '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n'
+          i = s.index('<application')
+          open(p, 'w').write(s[:i] + add + '    ' + s[i:])
+          PY
+          grep -n "CAMERA\|hardware.camera" android-app/android/app/src/main/AndroidManifest.xml
+
+      # BACKUP: so the plain build can be restored if the native part fails
+      - name: Save base files
+        run: |
+          D=android-app/android/app
+          cp $D/build.gradle $D/build.gradle.base
+          MA=$(find $D/src/main/java -name MainActivity.java | head -1)
+          cp "$MA" /tmp/MainActivity.base
+          echo "$MA" > /tmp/MA.path
+          cp $D/src/main/AndroidManifest.xml /tmp/Manifest.base
+
+      # SHARE TARGET: receive files from the system share sheet
+      - name: Share target
+        id: share
+        continue-on-error: true
+        run: |
+          MA=$(cat /tmp/MA.path)
+          PKG=$(grep -m1 '^package' "$MA" | sed -E 's/package ([^;]+);/\1/')
+          DIR=$(dirname "$MA")
+          cat > "$DIR/SharePlugin.java" <<'JAVA'
+          package __PKG__;
+
+          import android.content.ContentResolver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.database.Cursor;
+          import android.net.Uri;
+          import android.provider.OpenableColumns;
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.util.ArrayList;
+
+          /* SHARE IN: copies files received from the Android share sheet into the cache and hands them to the web app */
+          @CapacitorPlugin(name = "ShareIn")
+          public class SharePlugin extends Plugin {
+              private static final ArrayList<JSObject> pending = new ArrayList<JSObject>();
+              private static Thread worker = null;
+
+              @Override
+              public void load() {
+                  collect(getActivity().getIntent());
+              }
+
+              @Override
+              protected void handleOnNewIntent(Intent intent) {
+                  super.handleOnNewIntent(intent);
+                  collect(intent);
+              }
+
+              /* read the shared uris from an intent and copy them in the background */
+              private void collect(Intent it) {
+                  if (it == null) return;
+                  String a = it.getAction();
+                  final ArrayList<Uri> uris = new ArrayList<Uri>();
+                  if (Intent.ACTION_SEND.equals(a)) {
+                      Uri u = (Uri) it.getParcelableExtra(Intent.EXTRA_STREAM);
+                      if (u != null) uris.add(u);
+                  } else if (Intent.ACTION_SEND_MULTIPLE.equals(a)) {
+                      ArrayList<Uri> l = it.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                      if (l != null) uris.addAll(l);
+                  }
+                  if (uris.isEmpty()) return;
+                  it.setAction(Intent.ACTION_MAIN);
+                  final Thread prev = worker;
+                  worker = new Thread(new Runnable() {
+                      public void run() {
+                          try { if (prev != null) prev.join(); } catch (Exception e) { }
+                          for (Uri u : uris) {
+                              JSObject o = copy(u);
+                              if (o != null) synchronized (pending) { pending.add(o); }
+                          }
+                          notifyListeners("shared", new JSObject());
+                      }
+                  });
+                  worker.start();
+              }
+
+              private JSObject copy(Uri u) {
+                  try {
+                      Context cx = getContext();
+                      ContentResolver cr = cx.getContentResolver();
+                      String name = null;
+                      Cursor c = cr.query(u, null, null, null, null);
+                      if (c != null) {
+                          try {
+                              if (c.moveToFirst()) {
+                                  int i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                                  if (i >= 0) name = c.getString(i);
+                              }
+                          } finally { c.close(); }
+                      }
+                      String type = cr.getType(u);
+                      if (name == null || name.length() == 0) name = "shared-file";
+                      name = name.replace('/', '_').replace('\\', '_');
+                      File dir = new File(cx.getCacheDir(), "shared");
+                      dir.mkdirs();
+                      File[] old = dir.listFiles();
+                      long now = System.currentTimeMillis();
+                      if (old != null) for (File f : old) if (now - f.lastModified() > 3600000L) f.delete();
+                      File out = new File(dir, System.nanoTime() + "-" + name);
+                      InputStream is = cr.openInputStream(u);
+                      if (is == null) return null;
+                      FileOutputStream fos = new FileOutputStream(out);
+                      byte[] buf = new byte[65536];
+                      int n;
+                      while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+                      fos.close();
+                      is.close();
+                      JSObject o = new JSObject();
+                      o.put("path", Uri.fromFile(out).toString());
+                      o.put("name", name);
+                      o.put("type", type == null ? "" : type);
+                      return o;
+                  } catch (Throwable e) {
+                      return null;
+                  }
+              }
+
+              /* the web app asks for the files that arrived, waiting for any copy still running */
+              @PluginMethod
+              public void getShared(final PluginCall call) {
+                  new Thread(new Runnable() {
+                      public void run() {
+                          try { Thread w = worker; if (w != null) w.join(); } catch (Exception e) { }
+                          JSArray arr = new JSArray();
+                          synchronized (pending) {
+                              for (JSObject o : pending) arr.put(o);
+                              pending.clear();
+                          }
+                          JSObject r = new JSObject();
+                          r.put("files", arr);
+                          call.resolve(r);
+                      }
+                  }).start();
+              }
+          }
+          JAVA
+          sed -i "s/__PKG__/$PKG/" "$DIR/SharePlugin.java"
+          python3 - <<'PY'
+          p = 'android-app/android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          f = '<intent-filter><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="*/*" /></intent-filter>\n<intent-filter><action android:name="android.intent.action.SEND_MULTIPLE" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="*/*" /></intent-filter>\n'
+          i = s.index('</activity>')
+          open(p, 'w').write(s[:i] + f + s[i:])
+          PY
+          grep -c "android.intent.action.SEND" android-app/android/app/src/main/AndroidManifest.xml
+          touch /tmp/share.ok
+
+      # REAL-ESRGAN MODEL: download realesr-general-x4v3 weights and export to ONNX (fixed 128px tile)
+      - name: Real-ESRGAN model
+        id: model
+        continue-on-error: true
+        run: |
+          mkdir -p android-app/android/app/src/main/assets /tmp/esr
+          W=/tmp/esr/w.pth
+          curl -fsSL -m 180 "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth" -o $W || \
+          curl -fsSL -m 180 "https://huggingface.co/jhj0517/realesr-general-x4v3/resolve/main/realesr-general-x4v3.pth" -o $W
+          ls -l $W
+          curl -fsSL -m 180 "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-wdn-x4v3.pth" -o /tmp/esr/wdn.pth || echo "no wdn weights"
+          cat > /tmp/esr/export_model.py <<'PY'
+          # EXPORT REAL-ESRGAN: build SRVGGNetCompact (realesr-general-x4v3), load weights, export fixed-tile ONNX
+          import sys, torch, torch.nn as nn, torch.nn.functional as F
+          T = 128
+          DN = float(sys.argv[4])
+
+          class SRVGGNetCompact(nn.Module):
+              def __init__(self, nf=64, nc=32, up=4):
+                  super().__init__()
+                  self.up = up
+                  self.body = nn.ModuleList()
+                  self.body.append(nn.Conv2d(3, nf, 3, 1, 1))
+                  self.body.append(nn.PReLU(num_parameters=nf))
+                  for _ in range(nc):
+                      self.body.append(nn.Conv2d(nf, nf, 3, 1, 1))
+                      self.body.append(nn.PReLU(num_parameters=nf))
+                  self.body.append(nn.Conv2d(nf, 3 * up * up, 3, 1, 1))
+                  self.upsampler = nn.PixelShuffle(up)
+              def forward(self, x):
+                  o = x
+                  for l in self.body:
+                      o = l(o)
+                  o = self.upsampler(o)
+                  return o + F.interpolate(x, scale_factor=self.up, mode='nearest')
+
+          m = SRVGGNetCompact()
+          sd = torch.load(sys.argv[1], map_location='cpu')
+          sd = sd.get('params', sd)
+          if DN < 0.999:
+              wd = torch.load(sys.argv[5], map_location='cpu')
+              wd = wd.get('params', wd)
+              sd = {k: DN * sd[k] + (1 - DN) * wd[k] for k in sd}
+          m.load_state_dict(sd, strict=True)
+          m.eval()
+          x = torch.rand(1, 3, T, T)
+          kw = dict(opset_version=17, input_names=['input'], output_names=['output'])
+          try:
+              torch.onnx.export(m, x, sys.argv[2], dynamo=False, **kw)
+          except TypeError:
+              torch.onnx.export(m, x, sys.argv[2], **kw)
+          import onnxruntime as ort, numpy as np
+          s = ort.InferenceSession(sys.argv[2], providers=['CPUExecutionProvider'])
+          y = s.run(None, {'input': x.numpy()})[0]
+          with torch.no_grad():
+              r = m(x).numpy()
+          print('out', y.shape, 'maxdiff', float(np.abs(y - r).max()))
+          assert y.shape == (1, 3, T * 4, T * 4) and np.abs(y - r).max() < 1e-3
+          PY
+          python3 -m venv /tmp/esr/venv
+          /tmp/esr/venv/bin/pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu || /tmp/esr/venv/bin/pip install --quiet torch
+          /tmp/esr/venv/bin/pip install --quiet onnx onnxscript onnxruntime numpy
+          A=android-app/android/app/src/main/assets
+          /tmp/esr/venv/bin/python /tmp/esr/export_model.py $W $A/realesr.onnx 128 1.0
+          if [ -s /tmp/esr/wdn.pth ]; then
+            /tmp/esr/venv/bin/python /tmp/esr/export_model.py $W $A/realesr-balanced.onnx 128 0.5 /tmp/esr/wdn.pth || rm -f $A/realesr-balanced.onnx
+            /tmp/esr/venv/bin/python /tmp/esr/export_model.py $W $A/realesr-detail.onnx 128 0.2 /tmp/esr/wdn.pth || rm -f $A/realesr-detail.onnx
+          fi
+          ls -l $A
+
+      # ENHANCE PLUGIN: Java sources and ONNX Runtime library
+      - name: Enhance plugin
+        id: plug
+        if: steps.model.outcome == 'success'
+        continue-on-error: true
+        run: |
+          MA=$(cat /tmp/MA.path)
+          PKG=$(grep -m1 '^package' "$MA" | sed -E 's/package ([^;]+);/\1/')
+          DIR=$(dirname "$MA")
+          echo "package: $PKG in $DIR"
+          cat > "$DIR/EnhancePlugin.java" <<'JAVA'
+          package __PKG__;
+
+          import ai.onnxruntime.OnnxTensor;
+          import ai.onnxruntime.OrtEnvironment;
+          import ai.onnxruntime.OrtSession;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.net.Uri;
+          import android.util.Base64;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.ByteArrayOutputStream;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.nio.ByteBuffer;
+          import java.nio.ByteOrder;
+          import java.nio.FloatBuffer;
+          import java.util.Collections;
+
+          /* ENHANCE NATIVE: Real-ESRGAN (realesr-general-x4v3) through ONNX Runtime, 128px tiles with 10px overlap */
+          @CapacitorPlugin(name = "Enhance")
+          public class EnhancePlugin extends Plugin {
+              private static final int T = 128, PAD = 10, CORE = 108, OT = 512;
+              private OrtEnvironment env;
+              private OrtSession session;
+              private String engine = "cpu";
+              private volatile boolean cancelled = false;
+
+              /* load the ONNX model from assets and open a session, XNNPACK first (through reflection) and plain CPU as fallback */
+          private void open(String dn) throws Exception {
+              if (session != null) return;
+              String name = "realesr.onnx";
+              if ("balanced".equals(dn) || "detail".equals(dn)) {
+                  try { getContext().getAssets().open("realesr-" + dn + ".onnx").close(); name = "realesr-" + dn + ".onnx"; } catch (Throwable t) { }
+              }
+              InputStream is = getContext().getAssets().open(name);
+              ByteArrayOutputStream bo = new ByteArrayOutputStream();
+              byte[] buf = new byte[65536];
+              int n;
+              while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+              is.close();
+              byte[] model = bo.toByteArray();
+              env = OrtEnvironment.getEnvironment();
+              int cores = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors()));
+              try {
+                  OrtSession.SessionOptions so = new OrtSession.SessionOptions();
+                  so.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+                  java.util.Map<String, String> po = new java.util.HashMap<String, String>();
+                  po.put("intra_op_num_threads", String.valueOf(cores));
+                  so.getClass().getMethod("addXnnpack", java.util.Map.class).invoke(so, po);
+                  so.setIntraOpNumThreads(1);
+                  session = env.createSession(model, so);
+                  engine = "xnnpack";
+              } catch (Throwable t) {
+                  session = null;
+              }
+              if (session == null) {
+                  OrtSession.SessionOptions so = new OrtSession.SessionOptions();
+                  so.setIntraOpNumThreads(cores);
+                  so.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+                  session = env.createSession(model, so);
+                  engine = "cpu";
+              }
+          }
+
+          private void closeSession() {
+                  try { if (session != null) session.close(); } catch (Throwable t) { }
+                  session = null;
+              }
+
+              private static int clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
+              private static int c8(float v) { int i = Math.round(v * 255f); return i < 0 ? 0 : (i > 255 ? 255 : i); }
+
+              @PluginMethod
+              public void info(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("available", true);
+                  r.put("engine", "real-esrgan");
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void cancel(PluginCall call) {
+                  cancelled = true;
+                  call.resolve();
+              }
+
+              /* main entry: runs on a background thread and reports progress events */
+              @PluginMethod
+              public void enhance(final PluginCall call) {
+                  final String b64 = call.getString("image");
+          final String dn = call.getString("dn", "smooth");
+                  Integer sc = call.getInt("scale", 2);
+                  final int scale = Math.max(2, Math.min(4, sc == null ? 2 : sc));
+                  if (b64 == null) { call.reject("no image"); return; }
+                  cancelled = false;
+                  new Thread(new Runnable() {
+                      public void run() {
+                          try {
+                              call.resolve(work(b64, scale, dn));
+                          } catch (Throwable e) {
+                              call.reject("native enhance failed: " + e);
+                          } finally {
+                              closeSession();
+                          }
+                      }
+                  }).start();
+              }
+
+              private JSObject work(String b64, int scale, String dn) throws Exception {
+                  long t0 = System.currentTimeMillis();
+                  byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                  Bitmap src = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                  if (src == null) throw new Exception("bad image");
+                  final int W = src.getWidth(), H = src.getHeight();
+                  int[] px = new int[W * H];
+                  src.getPixels(px, 0, W, 0, 0, W, H);
+                  src.recycle();
+                  final int OW = W * scale, OH = H * scale;
+                  int[] out = new int[OW * OH];
+
+                  open(dn);
+                  String inName = session.getInputNames().iterator().next();
+                  FloatBuffer inF = ByteBuffer.allocateDirect(3 * T * T * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+                  float[] arr = new float[3 * OT * OT];
+                  final int plane = T * T;
+
+                  int tilesX = (W + CORE - 1) / CORE, tilesY = (H + CORE - 1) / CORE, total = tilesX * tilesY, done = 0;
+                  for (int ty = 0; ty < tilesY; ty++) {
+                      for (int tx = 0; tx < tilesX; tx++) {
+                          if (cancelled) throw new Exception("cancelled");
+                          int x0 = tx * CORE, y0 = ty * CORE;
+                          int cw = Math.min(CORE, W - x0), ch = Math.min(CORE, H - y0);
+                          /* fill NCHW planes, edges are clamped */
+                          for (int yy = 0; yy < T; yy++) {
+                              int sy = clamp(y0 - PAD + yy, 0, H - 1);
+                              for (int xx = 0; xx < T; xx++) {
+                                  int sx = clamp(x0 - PAD + xx, 0, W - 1);
+                                  int p = px[sy * W + sx];
+                                  int i = yy * T + xx;
+                                  inF.put(i, ((p >> 16) & 0xFF) / 255f);
+                                  inF.put(plane + i, ((p >> 8) & 0xFF) / 255f);
+                                  inF.put(2 * plane + i, (p & 0xFF) / 255f);
+                              }
+                          }
+                          inF.rewind();
+                          OnnxTensor tin = OnnxTensor.createTensor(env, inF, new long[]{1, 3, T, T});
+                          OrtSession.Result res = null;
+                          try {
+                              res = session.run(Collections.singletonMap(inName, tin));
+                              OnnxTensor o = (OnnxTensor) res.get(0);
+                              FloatBuffer fb = o.getFloatBuffer();
+                              fb.rewind();
+                              fb.get(arr, 0, arr.length);
+                          } finally {
+                              if (res != null) res.close();
+                              tin.close();
+                          }
+
+                          int tw = cw * 4, th = ch * 4, oplane = OT * OT;
+                          int[] tile = new int[tw * th];
+                          for (int yy = 0; yy < th; yy++) {
+                              int oy = PAD * 4 + yy;
+                              for (int xx = 0; xx < tw; xx++) {
+                                  int i = oy * OT + PAD * 4 + xx;
+                                  tile[yy * tw + xx] = 0xFF000000 | (c8(arr[i]) << 16) | (c8(arr[oplane + i]) << 8) | c8(arr[2 * oplane + i]);
+                              }
+                          }
+                          int dw = cw * scale, dh = ch * scale;
+                          int[] dst;
+                          if (scale == 4) {
+                              dst = tile;
+                          } else {
+                              Bitmap tb = Bitmap.createBitmap(tile, tw, th, Bitmap.Config.ARGB_8888);
+                              Bitmap sb = Bitmap.createScaledBitmap(tb, dw, dh, true);
+                              dst = new int[dw * dh];
+                              sb.getPixels(dst, 0, dw, 0, 0, dw, dh);
+                              if (sb != tb) sb.recycle();
+                              tb.recycle();
+                          }
+                          for (int yy = 0; yy < dh; yy++) {
+                              System.arraycopy(dst, yy * dw, out, (y0 * scale + yy) * OW + x0 * scale, dw);
+                          }
+                          done++;
+                          JSObject ev = new JSObject();
+                          ev.put("p", (double) done / total);
+                          notifyListeners("progress", ev);
+                      }
+                  }
+                  closeSession();
+
+                  Bitmap ob = Bitmap.createBitmap(out, OW, OH, Bitmap.Config.ARGB_8888);
+                  File dir = getContext().getCacheDir();
+                  File[] old = dir.listFiles();
+                  if (old != null) for (File f : old) if (f.getName().startsWith("enh-")) f.delete();
+                  File f = new File(dir, "enh-" + System.currentTimeMillis() + ".png");
+                  FileOutputStream fos = new FileOutputStream(f);
+                  ob.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                  fos.close();
+                  ob.recycle();
+
+                  JSObject r = new JSObject();
+                  r.put("path", Uri.fromFile(f).toString());
+                  r.put("w", OW);
+                  r.put("h", OH);
+                  r.put("mode", engine);
+                  r.put("ms", System.currentTimeMillis() - t0);
+                  return r;
+              }
+          }
+          JAVA
+          sed -i "s/__PKG__/$PKG/" "$DIR/EnhancePlugin.java"
+          sed -i -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" android-app/android/variables.gradle || true
+          cat >> android-app/android/app/build.gradle <<EOF
+
+          dependencies {
+              implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.17.1'
+          }
+          EOF
+          touch /tmp/enh.ok
+
+      # REGISTER PLUGINS: write MainActivity for the parts that were built
+      - name: Register plugins
+        id: reg
+        run: |
+          MA=$(cat /tmp/MA.path)
+          PKG=$(grep -m1 '^package' "$MA" | sed -E 's/package ([^;]+);/\1/')
+          DIR=$(dirname "$MA")
+          REG=""
+          if [ -f /tmp/enh.ok ]; then REG="$REG registerPlugin(EnhancePlugin.class);"; else rm -f "$DIR/EnhancePlugin.java"; fi
+          if [ -f /tmp/share.ok ]; then REG="$REG registerPlugin(SharePlugin.class);"; else rm -f "$DIR/SharePlugin.java"; fi
+          cat > "$DIR/MainActivity.java" <<'JAVA'
+          package __PKG__;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          /* MAIN ACTIVITY: registers the native plugins */
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  __REG__
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
+          sed -i "s|__PKG__|$PKG|; s|__REG__|$REG|" "$DIR/MainActivity.java"
+          echo "enh=$([ -f /tmp/enh.ok ] && echo yes || echo no)" >> $GITHUB_OUTPUT
+          echo "share=$([ -f /tmp/share.ok ] && echo yes || echo no)" >> $GITHUB_OUTPUT
+          cat "$DIR/MainActivity.java"
+
+      - name: Build APK (with native parts)
+        id: b1
+        if: steps.reg.outcome == 'success'
+        continue-on-error: true
+        working-directory: android-app/android
+        run: ./gradlew assembleDebug
+
+      # FALLBACK: standard APK if anything in the native part failed
+      - name: Build APK (standard fallback)
+        if: steps.b1.outcome != 'success'
+        run: |
+          D=android-app/android/app
+          cp $D/build.gradle.base $D/build.gradle
+          MA=$(cat /tmp/MA.path)
+          cp /tmp/MainActivity.base "$MA"
+          cp /tmp/Manifest.base $D/src/main/AndroidManifest.xml
+          rm -f "$(dirname "$MA")/EnhancePlugin.java" "$(dirname "$MA")/SharePlugin.java" $D/src/main/assets/realesr*.onnx
+          cd android-app/android && ./gradlew assembleDebug
+
+      - id: v
+        run: echo "V=$(node -p "require('./web/version.json').version")" >> $GITHUB_OUTPUT
+      - run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk Hawwil.apk
+      - name: Show signing fingerprint
+        run: keytool -printcert -jarfile Hawwil.apk | grep -E "SHA256|Owner" || true
+      - name: Publish to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.V }}
+          name: Hawwil v${{ steps.v.outputs.V }} (experimental)
+          body: "Experimental. Native build: ${{ steps.b1.outcome }}. Real-ESRGAN: ${{ steps.reg.outputs.enh }}. Share target: ${{ steps.reg.outputs.share }}. Windows: Hawwil Setup (installer) or Hawwil (portable). Android: Hawwil.apk"
+          make_latest: true
+          files: Hawwil.apk
+
