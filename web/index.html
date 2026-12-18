@@ -79,6 +79,7 @@ kbd{font:500 12px var(--mono);background:var(--surface);border:1px solid var(--l
 .card.fresh{animation:fresh 2.4s ease-out}
 @keyframes fresh{0%{box-shadow:0 0 0 2px var(--accent),0 0 24px var(--accent-soft)}100%{box-shadow:0 0 0 0 transparent}}
 .thumb{height:104px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;overflow:hidden}
+.thumb img.pt{object-position:top;background:#fff}
 .thumb img,.thumb video{width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
 .thumb svg{width:36px;height:36px;color:var(--mute)}
 .meta{padding:8px 4px 0;min-width:0}
@@ -439,7 +440,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const store={get(k,d){try{return localStorage.getItem('hawwil.'+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem('hawwil.'+k,v)}catch(e){}}};
 const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||'');
 const LOGO_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="64 60 384 388"><defs><clipPath id="mkc"><rect width="512" height="512" rx="116"/></clipPath><linearGradient id="mkbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9ee"/><stop offset="1" stop-color="#f7e3c4"/></linearGradient><linearGradient id="mkring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb04f"/><stop offset=".55" stop-color="#ef6b2c"/><stop offset="1" stop-color="#b8321a"/></linearGradient><linearGradient id="mkpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fbe9cf"/></linearGradient><radialGradient id="mkorb" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#d9531d"/></radialGradient><filter id="mksh" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#b8481a" flood-opacity=".35"/></filter><filter id="mksh2" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#8a3a12" flood-opacity=".3"/></filter></defs><g><path d="M352.4 141.1A150 150 0 1 1 181.0 126.1" stroke="url(#mkring)" stroke-width="60" fill="none" stroke-linecap="round" filter="url(#mksh)"/><g filter="url(#mksh2)"><path d="M208 174H276L322 220V324a18 18 0 0 1 -18 18H208a18 18 0 0 1 -18 -18V192a18 18 0 0 1 18 -18Z" fill="url(#mkpg)" stroke="#efcb9a" stroke-width="2"/><path d="M276 174V206a14 14 0 0 0 14 14H322Z" fill="#f2c88f"/></g><rect x="212" y="236" width="80" height="11" rx="5.5" fill="#ef6b2c"/><rect x="212" y="260" width="92" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="284" width="68" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="308" width="48" height="11" rx="5.5" fill="#f6cfa6"/><circle cx="269.1" cy="106.6" r="28" fill="url(#mkorb)" filter="url(#mksh)"/></g></svg>';
-const VERSION='2.7.1',REPO='Mo3az98/Hawwil';
+const VERSION='2.7.2',REPO='Mo3az98/Hawwil';
 const TOUCH=matchMedia('(hover:none)').matches;
 
 /* ---------- i18n ---------- */
@@ -565,7 +566,8 @@ function applyLang(){if(typeof renderTermsAgain==='function')renderTermsAgain();
   applyTheme();renderNav();render()}
 function setLang(v){L=v;store.set('lang',v);hideWheel();closeModal();applyLang()}
 const NAV=[['home','home','nav_home','grp_nav'],['shelf','pin','nav_shelf','grp_nav'],['enhance','sparkle','nav_enhance','grp_nav'],['settings','gear','nav_settings','grp_app'],['help','help','nav_help','grp_app']];
-function renderNav(){
+function pageLayer(){if(S.page!=='home'&&!BK.page){BK.page=()=>{BK.page=null;S.page='home';renderNav();renderPage()};bkPush(BK.page)}else if(S.page==='home'&&BK.page){const f=BK.page;BK.page=null;bkDone(f)}}
+function renderNav(){pageLayer();
   const pins=S.files.filter(f=>f.pinned).length;let h='',g='';
   for(const [id,ic,lb,gr] of NAV){if(gr!==g){g=gr;h+=`<div class="grp">${t(gr)}</div>`}h+=`<button class="nav${S.page===id?' on':''}" data-p="${id}">${svgI(ic)}<span>${t(lb)}</span>${id==='shelf'&&pins?`<span class="cnt">${pins}</span>`:''}</button>`}
   $('#side').innerHTML=h+`<div class="ver">${t('ver').replace('1.0.0',VERSION)}</div>`;
@@ -576,7 +578,13 @@ $('#langBtn').onclick=()=>setLang(L==='ar'?'en':'ar');
 matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',()=>{if(S.theme==='auto')applyTheme()});
 
 /* ---------- pages ---------- */
-function thumbHTML(f){if(f.kind==='image'&&f.url)return`<img src="${f.url}" alt="" draggable="false">`;if(f.kind==='video'&&f.url)return`<video src="${f.url}#t=0.2" preload="metadata" muted playsinline></video>`;return svgI(kindIcon[f.kind])}
+/* PDF THUMBNAIL: first page drawn once in the background, then put into the card */
+let pdfThumbQ=Promise.resolve();
+function pdfThumb(f){if(f.thumb||f.thumbBusy||f.thumbFail)return;f.thumbBusy=true;
+  pdfThumbQ=pdfThumbQ.then(async()=>{try{const d=await pdfDoc(f),pg=await d.getPage(1),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:400/v1.width}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;
+      const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));f.thumb=URL.createObjectURL(bl);
+      document.querySelectorAll('.card[data-id="'+f.id+'"] .thumb').forEach(n=>{n.innerHTML=thumbHTML(f)})}catch(e){f.thumbFail=true}f.thumbBusy=false})}
+function thumbHTML(f){if(f.kind==='image'&&f.url)return`<img src="${f.url}" alt="" draggable="false">`;if(f.kind==='pdf'){if(f.thumb)return`<img class="pt" src="${f.thumb}" alt="" draggable="false">`;pdfThumb(f)}if(f.kind==='video'&&f.url)return`<video src="${f.url}#t=0.2" preload="metadata" muted playsinline></video>`;return svgI(kindIcon[f.kind])}
 function fillGrid(g,list,emptyKey){
   g.innerHTML='';if(!list.length)g.append(el('div','empty',t(emptyKey)));
   for(const f of list){
@@ -915,7 +923,13 @@ function runDemoOld(host,touch){
 }
 
 /* ---------- modals ---------- */
-function closeModal(){$('#modalHost').innerHTML=''}
+/* BACK BUTTON: every open layer (sheet, overlay, page) owns one history entry, so the phone's back gesture closes it instead of leaving the app */
+const BK={st:[],q:[],busy:0,modal:null,page:null};
+function bkRun(){while(!BK.busy&&BK.q.length)BK.q.shift()()}
+function bkPush(fn){BK.q.push(()=>{BK.st.push(fn);try{history.pushState({bk:1},'')}catch(e){}});bkRun()}
+function bkDone(fn){BK.q.push(()=>{const i=BK.st.lastIndexOf(fn);if(i<0)return;BK.st.splice(i,1);BK.busy=1;setTimeout(()=>{if(BK.busy){BK.busy=0;bkRun()}},500);try{history.back()}catch(e){BK.busy=0}});bkRun()}
+addEventListener('popstate',()=>{if(BK.busy){BK.busy=0;bkRun();return}const fn=BK.st.pop();if(fn)fn()});
+function closeModal(){$('#modalHost').innerHTML='';if(BK.modal){const f=BK.modal;BK.modal=null;bkDone(f)}}
 async function openViewer(f){
   hideWheel();const host=$('#modalHost');host.innerHTML='';const mo=el('div','mo'),sh=el('div','sheet view');mo.append(sh);host.append(mo);
   mo.addEventListener('pointerdown',e=>{if(e.target===mo)closeModal()});
@@ -1065,7 +1079,7 @@ async function openSplit(f){
   ok.onclick=go;rg.onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>rg.focus(),30)}
 
 /* ---------- v1.2 shared: modal shell and helpers ---------- */
-function modalShell(){const host=$('#modalHost');host.innerHTML='';const mo=el('div','mo'),sh=el('div','sheet');mo.append(sh);host.append(mo);mo.addEventListener('pointerdown',e=>{if(e.target===mo)closeModal()});return{host,mo,sh}}
+function modalShell(){const host=$('#modalHost');host.innerHTML='';if(!BK.modal){BK.modal=()=>{BK.modal=null;$('#modalHost').innerHTML=''};bkPush(BK.modal)}const mo=el('div','mo'),sh=el('div','sheet');mo.append(sh);host.append(mo);mo.addEventListener('pointerdown',e=>{if(e.target===mo)closeModal()});return{host,mo,sh}}
 const failT=err=>toast(t('t_fail',(err&&err.message)||err));
 const doneT=()=>toast(tr('تم، الملف الجديد جنب الأصلي','Done, the new file is next to the original'));
 async function pdfLibDoc(f){await loadScript(LIB.pdflib);return PDFLib.PDFDocument.load(await f.blob.arrayBuffer(),{ignoreEncryption:true})}
@@ -1256,7 +1270,8 @@ function cropEditor(c,q0){return new Promise(res=>{
   hn.onpointerdown=e=>{const[X,Y]=pt(e);let b=-1,bd=56*56;q.forEach((p,i)=>{const dx=ox+p[0]*sc-X,dy=oy+p[1]*sc-Y,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;b=i}});drag=b;if(b>=0){hn.setPointerCapture(e.pointerId);draw()}};
   hn.onpointermove=e=>{if(drag<0)return;const[X,Y]=pt(e);q[drag]=[Math.max(0,Math.min(c.width,(X-ox)/sc)),Math.max(0,Math.min(c.height,(Y-oy)/sc))];draw()};
   hn.onpointerup=hn.onpointercancel=()=>{drag=-1;draw()};
-  const done=v=>{ov.remove();res(v)};
+  const lf=()=>{if(ov.isConnected){ov.remove();res(null)}};bkPush(lf);
+  const done=v=>{ov.remove();res(v);bkDone(lf)};
   ov.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
     if(a==='auto'){q=docDetect(c);draw()}
     else if(a==='full'){q=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];draw()}
@@ -1296,7 +1311,9 @@ async function scanCamera(onShot){
       hint.textContent=prog<1?tr('ثبّت الجهاز…','Hold steady…'):tr('جارٍ الالتقاط…','Capturing…');
       if(prog>=1)shoot(true)};
     const iv=setInterval(tick,260);
-    const end=ok=>{dead=true;clearInterval(iv);stream.getTracks().forEach(t=>t.stop());ov.remove();res(ok)};
+    const kill=ok=>{if(dead)return false;dead=true;clearInterval(iv);stream.getTracks().forEach(t=>t.stop());ov.remove();res(ok);return true};
+    const lf=()=>{kill(count>0)};bkPush(lf);
+    const end=ok=>{if(kill(ok))bkDone(lf)};
     ov.onclick=e=>{const b=e.target.closest('button');if(!b)return;
       if(b.dataset.m!==undefined){smart=b.dataset.m==='1';store.set('scanSmart',smart?'1':'0');setMode();return}
       const a=b.dataset.a;if(a==='x')end(count>0);else if(a==='ok')end(true);else if(a==='shot')shoot(smart)}})}
