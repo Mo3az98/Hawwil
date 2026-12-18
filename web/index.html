@@ -413,7 +413,7 @@ img,svg{-webkit-user-drag:none}
 /* TRANSFER UI */
 .xqr{width:min(80vw,320px);aspect-ratio:1;margin:4px auto;background:#fff;border-radius:12px;padding:6px;flex:none}
 .xscan{position:relative;border-radius:14px;overflow:hidden;background:#000;min-height:120px;flex:none}.xscan video{width:100%;display:block;max-height:34vh;object-fit:cover}
-.xta{width:100%;min-height:54px;border-radius:12px;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);padding:8px;font:12px var(--mono);resize:none;flex:none}
+.xta.xc{font-size:11px;user-select:all;-webkit-user-select:all;word-break:break-all}.xta{width:100%;min-height:54px;border-radius:12px;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);padding:8px;font:12px var(--mono);resize:none;flex:none}
 .xlist{display:flex;flex-direction:column;gap:8px}.xr{display:flex;align-items:center;gap:8px;font-size:13px}.xr .xn{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xr i{flex:1;height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}.xr b{display:block;height:100%;width:0;background:var(--accent)}.xr em{font-style:normal;min-width:34px;text-align:end;color:var(--mute);font-size:12px}
 </style>
 
@@ -446,7 +446,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const store={get(k,d){try{return localStorage.getItem('hawwil.'+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem('hawwil.'+k,v)}catch(e){}}};
 const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||'');
 const LOGO_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="64 60 384 388"><defs><clipPath id="mkc"><rect width="512" height="512" rx="116"/></clipPath><linearGradient id="mkbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9ee"/><stop offset="1" stop-color="#f7e3c4"/></linearGradient><linearGradient id="mkring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb04f"/><stop offset=".55" stop-color="#ef6b2c"/><stop offset="1" stop-color="#b8321a"/></linearGradient><linearGradient id="mkpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fbe9cf"/></linearGradient><radialGradient id="mkorb" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#d9531d"/></radialGradient><filter id="mksh" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#b8481a" flood-opacity=".35"/></filter><filter id="mksh2" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#8a3a12" flood-opacity=".3"/></filter></defs><g><path d="M352.4 141.1A150 150 0 1 1 181.0 126.1" stroke="url(#mkring)" stroke-width="60" fill="none" stroke-linecap="round" filter="url(#mksh)"/><g filter="url(#mksh2)"><path d="M208 174H276L322 220V324a18 18 0 0 1 -18 18H208a18 18 0 0 1 -18 -18V192a18 18 0 0 1 18 -18Z" fill="url(#mkpg)" stroke="#efcb9a" stroke-width="2"/><path d="M276 174V206a14 14 0 0 0 14 14H322Z" fill="#f2c88f"/></g><rect x="212" y="236" width="80" height="11" rx="5.5" fill="#ef6b2c"/><rect x="212" y="260" width="92" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="284" width="68" height="11" rx="5.5" fill="#f2b681"/><rect x="212" y="308" width="48" height="11" rx="5.5" fill="#f6cfa6"/><circle cx="269.1" cy="106.6" r="28" fill="url(#mkorb)" filter="url(#mksh)"/></g></svg>';
-const VERSION='2.8.0',REPO='Mo3az98/Hawwil';
+const VERSION='2.8.1',REPO='Mo3az98/Hawwil';
 const TOUCH=matchMedia('(hover:none)').matches;
 
 /* ---------- i18n ---------- */
@@ -1700,18 +1700,27 @@ async function xUnpack(s){s=String(s).trim();const m=s[0],b=xUn(s.slice(1));let 
 function xGather(pc,ms){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);res()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(res,ms||5000)})}
 async function xScan(box,onCode){
   await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
-  const v=document.createElement('video');v.setAttribute('playsinline','');v.muted=true;v.srcObject=stream;box.append(v);await v.play();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
+  const stream=await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),9000))]);
+  const v=document.createElement('video');v.setAttribute('playsinline','');v.muted=true;v.srcObject=stream;box.append(v);try{await v.play()}catch(e){stream.getTracks().forEach(t=>t.stop());v.remove();throw e}
   const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});let on=true;
   const stop=()=>{on=false;stream.getTracks().forEach(t=>t.stop());v.remove()};
   const tick=()=>{if(!on)return;if(v.videoWidth){const k=Math.min(1,900/v.videoWidth);c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);g.drawImage(v,0,0,c.width,c.height);const r=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});if(r&&r.data){stop();onCode(r.data);return}}setTimeout(tick,130)};
   tick();return stop}
+/* TRANSFER HELPERS: decode a QR from a photo, copy text with fallback */
+async function xImgCode(file){await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
+  const url=URL.createObjectURL(file);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    for(const m of [1600,1100,720,480]){const k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,c.width,c.height);const r=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'attemptBoth'});if(r&&r.data)return r.data}
+  }finally{URL.revokeObjectURL(url)}return null}
+async function xCopy(txt,ta){try{await navigator.clipboard.writeText(txt);return true}catch(e){}
+  try{const t=ta||document.createElement('textarea');if(!ta){t.value=txt;t.style.cssText='position:fixed;opacity:0;top:0';document.body.append(t)}t.focus();t.select();t.setSelectionRange(0,txt.length);const ok=document.execCommand('copy');if(!ta)t.remove();return ok}catch(e){return false}}
 function openTransfer(){
   const{sh}=modalShell();let pc=null,dc=null,stopScan=null,cur=null,dead=false;
   const cleanup=()=>{dead=true;try{stopScan&&stopScan()}catch(e){}try{dc&&dc.close()}catch(e){}try{pc&&pc.close()}catch(e){}};
   const iv=setInterval(()=>{if(!sh.isConnected){clearInterval(iv);cleanup()}},700);
   const head=x=>`<div class="vh"><h2>${x}</h2><button class="sbtn sm" data-a="x">✕</button></div>`;
   const view=(title,body)=>{try{stopScan&&stopScan()}catch(e){}stopScan=null;sh.innerHTML=head(title)+body};
+  const codeBox=code=>`<div class="slbl">${tr('الرمز نصاً (للنسخ أو الإرسال بدل المسح)','Code as text (copy or send it instead of scanning)')}</div><textarea class="xta xc" id="xc" readonly dir="ltr" rows="3">${code}</textarea><div class="srow"><button class="sbtn sm" data-a="copy">${tr('نسخ الرمز','Copy code')}</button><button class="sbtn sm" data-a="shareCode">${tr('مشاركة الرمز','Share code')}</button></div>`;
   const err=m=>{view(tr('نقل لجهاز آخر','Transfer to another device'),`<p class="sub">${m}</p><div class="srow"><button class="sbtn pri" data-a="home">${tr('رجوع','Back')}</button></div>`)};
   const qrHTML=async code=>{try{await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'L');q.addData(code);q.make();const n=q.getModuleCount();let p='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c} ${r}h1v1h-1z`;return`<div class="xqr"><svg viewBox="-2 -2 ${n+4} ${n+4}" width="100%" height="100%" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${p}" fill="#000"/></svg></div>`}catch(e){return`<p class="sub">${tr('تعذّر رسم الرمز، استخدم «نسخ الرمز».','Could not draw the code. Use “Copy code”.')}</p>`}};
   const row=name=>{const d=el('div','xr',`<span class="xn" dir="auto">${esc(name)}</span><i><b></b></i><em></em>`);const l=sh.querySelector('#xl');if(l)l.prepend(d);const b=d.querySelector('b'),em=d.querySelector('em');return{set:p=>{b.style.width=Math.round(p*100)+'%';em.textContent=Math.round(p*100)+'%'},done:()=>{b.style.width='100%';em.textContent='✓'}}};
@@ -1727,21 +1736,21 @@ function openTransfer(){
   const newPC=()=>{pc=new RTCPeerConnection(XFER_ICE);pc.onconnectionstatechange=()=>{if(dead)return;if(pc.connectionState==='failed')err(tr('تعذّر الاتصال بين الجهازين. جرّب على نفس شبكة الواي فاي، أو أعد المحاولة.','Could not connect the two devices. Try the same Wi-Fi network, or try again.'))};return pc};
   /* ask for a code from the other device: camera scan, or paste */
   const askCode=(title,hint,onCode)=>{
-    view(title,`<p class="sub">${hint}</p><div class="xscan" id="xs"></div><div class="slbl">${tr('أو الصق الرمز هنا','Or paste the code here')}</div><textarea class="xta" id="xt" dir="ltr" placeholder="1AbC…"></textarea><div class="srow"><button class="sbtn" data-a="paste">${tr('اتصال بالرمز','Connect with code')}</button></div>`);
+    view(title,`<p class="sub">${hint}</p><div class="xscan" id="xs"></div><div class="srow"><button class="sbtn sm" data-a="shot">${tr('تصوير الرمز','Photo of code')}</button><button class="sbtn sm" data-a="gal">${tr('من الألبوم','From gallery')}</button></div><div class="slbl">${tr('أو الصق الرمز هنا','Or paste the code here')}</div><textarea class="xta" id="xt" dir="ltr" placeholder="1AbC…"></textarea><div class="srow"><button class="sbtn" data-a="paste">${tr('اتصال بالرمز','Connect with code')}</button></div>`);
     let used=false;const take=async c=>{if(used)return;used=true;try{await onCode(c)}catch(e){used=false;toast(tr('الرمز غير صحيح','Invalid code'))}};
     sh._take=take;
-    xScan(sh.querySelector('#xs'),take).then(st=>{stopScan=st}).catch(()=>{const b=sh.querySelector('#xs');if(b){b.textContent=tr('تعذّر فتح الكاميرا، الصق الرمز بالأسفل','Camera unavailable. Paste the code below.');b.style.cssText='padding:14px;font-size:13px;color:var(--mute)'}})};
+    xScan(sh.querySelector('#xs'),take).then(st=>{stopScan=st}).catch(()=>{const b=sh.querySelector('#xs');if(b){b.textContent=tr('الكاميرا المباشرة غير متاحة. استخدم «تصوير الرمز» أو «من الألبوم»، أو الصق الرمز بالأسفل.','Live camera unavailable. Use “Photo of code”, “From gallery”, or paste the code below.');b.style.cssText='padding:14px;font-size:13px;color:var(--mute)'}})};
   const sendFlow=()=>{newPC();pc.ondatachannel=e=>setup(e.channel);
     askCode(tr('إرسال ملفات','Send files'),tr('وجّه الكاميرا إلى الرمز الظاهر على الجهاز المستقبِل.','Point the camera at the code shown on the receiving device.'),async code=>{
       const off=await xUnpack(code);if(off.type!=='offer')throw new Error('bad');
       view(tr('إرسال ملفات','Send files'),`<p class="sub">${tr('جارٍ التجهيز…','Preparing…')}</p>`);
       await pc.setRemoteDescription(off);await pc.setLocalDescription(await pc.createAnswer());await xGather(pc);
       const ans=await xPack(pc.localDescription);
-      view(tr('إرسال ملفات','Send files'),`<p class="sub">${tr('الآن اعرض هذا الرمز للجهاز المستقبِل ليمسحه.','Now show this code to the receiving device so it can scan it.')}</p>${await qrHTML(ans)}<div class="srow"><button class="sbtn sm" data-a="copy" data-c="${ans}">${tr('نسخ الرمز','Copy code')}</button></div><p class="sub" style="text-align:center">${tr('بانتظار الاتصال…','Waiting for connection…')}</p>`)})};
+      view(tr('إرسال ملفات','Send files'),`<p class="sub">${tr('الآن اعرض هذا الرمز للجهاز المستقبِل ليمسحه.','Now show this code to the receiving device so it can scan it.')}</p>${await qrHTML(ans)}${codeBox(ans)}<p class="sub" style="text-align:center">${tr('بانتظار الاتصال…','Waiting for connection…')}</p>`)})};
   const recvFlow=async()=>{newPC();setup(pc.createDataChannel('f'));
     view(tr('استقبال ملفات','Receive files'),`<p class="sub">${tr('جارٍ التجهيز…','Preparing…')}</p>`);
     await pc.setLocalDescription(await pc.createOffer());await xGather(pc);const off=await xPack(pc.localDescription);
-    view(tr('استقبال ملفات','Receive files'),`<p class="sub">${tr('١. على الجهاز المُرسِل اختر «إرسال» وامسح هذا الرمز.','1. On the sending device choose “Send” and scan this code.')}</p>${await qrHTML(off)}<div class="srow"><button class="sbtn sm" data-a="copy" data-c="${off}">${tr('نسخ الرمز','Copy code')}</button><button class="sbtn pri" data-a="next">${tr('٢. التالي','2. Next')}</button></div>`);
+    view(tr('استقبال ملفات','Receive files'),`<p class="sub">${tr('١. على الجهاز المُرسِل اختر «إرسال» وامسح هذا الرمز.','1. On the sending device choose “Send” and scan this code.')}</p>${await qrHTML(off)}${codeBox(off)}<div class="srow"><button class="sbtn pri" data-a="next">${tr('٢. التالي','2. Next')}</button></div>`);
     sh._next=()=>askCode(tr('استقبال ملفات','Receive files'),tr('٢. امسح الرمز الذي ظهر الآن على الجهاز المُرسِل.','2. Scan the code now shown on the sending device.'),async code=>{
       const ans=await xUnpack(code);if(ans.type!=='answer')throw new Error('bad');await pc.setRemoteDescription(ans);
       view(tr('استقبال ملفات','Receive files'),`<p class="sub">${tr('جارٍ الاتصال…','Connecting…')}</p>`)})};
@@ -1752,7 +1761,9 @@ function openTransfer(){
       else if(a==='home'){cleanup();dead=false;pc=null;dc=null;home()}
       else if(a==='send')sendFlow();else if(a==='recv')await recvFlow();else if(a==='next'&&sh._next)sh._next();
       else if(a==='paste'){const v=sh.querySelector('#xt').value;if(v.trim()&&sh._take)sh._take(v.trim())}
-      else if(a==='copy'){try{await navigator.clipboard.writeText(b.dataset.c);toast(tr('تم النسخ','Copied'))}catch(_){toast(tr('تعذّر النسخ','Copy failed'))}}
+      else if(a==='copy'){const ta=sh.querySelector('#xc');const ok=await xCopy(ta?ta.value:'',ta);toast(ok?tr('تم النسخ','Copied'):tr('حدّد النص بالضغط عليه ثم انسخه','Tap the text to select it, then copy'))}
+      else if(a==='shareCode'){const ta=sh.querySelector('#xc');const v=ta?ta.value:'';try{if(navigator.share)await navigator.share({text:v});else throw 0}catch(_){const ok=await xCopy(v,ta);toast(ok?tr('تم النسخ','Copied'):tr('حدّد النص بالضغط عليه ثم انسخه','Tap the text to select it, then copy'))}}
+      else if(a==='shot'||a==='gal'){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(a==='shot')inp.setAttribute('capture','environment');inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;toast(tr('جارٍ قراءة الرمز…','Reading code…'));let c=null;try{c=await xImgCode(f)}catch(e){}if(c&&sh._take)sh._take(c);else toast(tr('ما انقرأ الرمز، صوّره أقرب وأوضح','Could not read the code. Retake it closer and sharper'))};inp.click()}
       else if(a==='pick'){const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.onchange=async()=>{for(const f of inp.files)await sendFile(f)};inp.click()}
     }catch(er){err(tr('حدث خطأ، أعد المحاولة.','Something went wrong. Try again.'))}};
   home()}
