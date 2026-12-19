@@ -527,6 +527,139 @@ jobs:
           EOF
           touch /tmp/enh.ok
 
+      # DOCUMENT SCANNER: Google ML Kit scanner (smart edge detection, auto capture, crop and clean) like Adobe Scan
+      - name: Document scanner
+        id: dscan
+        continue-on-error: true
+        run: |
+          MA=$(cat /tmp/MA.path)
+          PKG=$(grep -m1 '^package' "$MA" | sed -E 's/package ([^;]+);/\1/')
+          DIR=$(dirname "$MA")
+          cat > "$DIR/DocScanPlugin.java" <<'JAVA'
+          package __PKG__;
+
+          import android.app.Activity;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentSender;
+          import android.net.Uri;
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.google.android.gms.tasks.OnFailureListener;
+          import com.google.android.gms.tasks.OnSuccessListener;
+          import com.google.mlkit.vision.documentscanner.GmsDocumentScanner;
+          import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions;
+          import com.google.mlkit.vision.documentscanner.GmsDocumentScanning;
+          import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.util.List;
+
+          /* DOC SCAN: opens Google's document scanner and returns the cleaned pages as files */
+          @CapacitorPlugin(name = "DocScan", requestCodes = {9417})
+          public class DocScanPlugin extends Plugin {
+              private static final int REQ = 9417;
+
+              @PluginMethod
+              public void scan(final PluginCall call) {
+                  saveCall(call);
+                  try {
+                      GmsDocumentScannerOptions o = new GmsDocumentScannerOptions.Builder()
+                          .setGalleryImportAllowed(true)
+                          .setPageLimit(30)
+                          .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+                          .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+                          .build();
+                      GmsDocumentScanner sc = GmsDocumentScanning.getClient(o);
+                      sc.getStartScanIntent(getActivity())
+                          .addOnSuccessListener(new OnSuccessListener<IntentSender>() {
+                              public void onSuccess(IntentSender s) {
+                                  try {
+                                      getActivity().startIntentSenderForResult(s, REQ, null, 0, 0, 0);
+                                  } catch (Throwable e) {
+                                      fail("start failed");
+                                  }
+                              }
+                          })
+                          .addOnFailureListener(new OnFailureListener() {
+                              public void onFailure(Exception e) {
+                                  fail("unavailable");
+                              }
+                          });
+                  } catch (Throwable e) {
+                      fail("unavailable");
+                  }
+              }
+
+              private void fail(String m) {
+                  PluginCall c = getSavedCall();
+                  if (c != null) { c.reject(m); freeSavedCall(); }
+              }
+
+              @Override
+              protected void handleOnActivityResult(int requestCode, int resultCode, final Intent data) {
+                  super.handleOnActivityResult(requestCode, resultCode, data);
+                  if (requestCode != REQ) return;
+                  if (resultCode != Activity.RESULT_OK || data == null) { fail("cancelled"); return; }
+                  final PluginCall call = getSavedCall();
+                  if (call == null) return;
+                  new Thread(new Runnable() {
+                      public void run() {
+                          try {
+                              GmsDocumentScanningResult r = GmsDocumentScanningResult.fromActivityResultIntent(data);
+                              List<GmsDocumentScanningResult.Page> pages = r == null ? null : r.getPages();
+                              if (pages == null || pages.isEmpty()) { call.reject("cancelled"); freeSavedCall(); return; }
+                              Context cx = getContext();
+                              File dir = new File(cx.getCacheDir(), "docscan");
+                              dir.mkdirs();
+                              File[] old = dir.listFiles();
+                              long now = System.currentTimeMillis();
+                              if (old != null) for (File f : old) if (now - f.lastModified() > 3600000L) f.delete();
+                              JSArray arr = new JSArray();
+                              int i = 0;
+                              for (GmsDocumentScanningResult.Page p : pages) {
+                                  Uri u = p.getImageUri();
+                                  File out = new File(dir, System.nanoTime() + "-p" + (i++) + ".jpg");
+                                  InputStream is = cx.getContentResolver().openInputStream(u);
+                                  if (is == null) continue;
+                                  FileOutputStream fos = new FileOutputStream(out);
+                                  byte[] buf = new byte[65536];
+                                  int n;
+                                  while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+                                  fos.close();
+                                  is.close();
+                                  JSObject o = new JSObject();
+                                  o.put("path", Uri.fromFile(out).toString());
+                                  o.put("name", out.getName());
+                                  arr.put(o);
+                              }
+                              JSObject res = new JSObject();
+                              res.put("files", arr);
+                              call.resolve(res);
+                          } catch (Throwable e) {
+                              call.reject("read failed");
+                          }
+                          freeSavedCall();
+                      }
+                  }).start();
+              }
+          }
+          JAVA
+          sed -i "s/__PKG__/$PKG/" "$DIR/DocScanPlugin.java"
+          sed -i -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" android-app/android/variables.gradle || true
+          cat >> android-app/android/app/build.gradle <<EOF
+
+          dependencies {
+              implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
+          }
+          EOF
+          touch /tmp/dscan.ok
+
       # REGISTER PLUGINS: write MainActivity for the parts that were built
       - name: Register plugins
         id: reg
@@ -537,18 +670,37 @@ jobs:
           REG=""
           if [ -f /tmp/enh.ok ]; then REG="$REG registerPlugin(EnhancePlugin.class);"; else rm -f "$DIR/EnhancePlugin.java"; fi
           if [ -f /tmp/share.ok ]; then REG="$REG registerPlugin(SharePlugin.class);"; else rm -f "$DIR/SharePlugin.java"; fi
+          if [ -f /tmp/dscan.ok ]; then REG="$REG registerPlugin(DocScanPlugin.class);"; else rm -f "$DIR/DocScanPlugin.java"; fi
           cat > "$DIR/MainActivity.java" <<'JAVA'
           package __PKG__;
 
           import android.os.Bundle;
+          import android.webkit.ValueCallback;
+          import androidx.activity.OnBackPressedCallback;
           import com.getcapacitor.BridgeActivity;
 
-          /* MAIN ACTIVITY: registers the native plugins */
+          /* MAIN ACTIVITY: registers the native plugins and routes the back gesture to the web app first */
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   __REG__
                   super.onCreate(savedInstanceState);
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          try {
+                              getBridge().getWebView().evaluateJavascript(
+                                  "(function(){try{return window.__hwBack?window.__hwBack():false}catch(e){return false}})()",
+                                  new ValueCallback<String>() {
+                                      public void onReceiveValue(String v) {
+                                          if (!"true".equals(v)) finish();
+                                      }
+                                  });
+                          } catch (Throwable e) {
+                              finish();
+                          }
+                      }
+                  });
               }
           }
           JAVA
@@ -573,7 +725,7 @@ jobs:
           MA=$(cat /tmp/MA.path)
           cp /tmp/MainActivity.base "$MA"
           cp /tmp/Manifest.base $D/src/main/AndroidManifest.xml
-          rm -f "$(dirname "$MA")/EnhancePlugin.java" "$(dirname "$MA")/SharePlugin.java" $D/src/main/assets/realesr*.onnx
+          rm -f "$(dirname "$MA")/EnhancePlugin.java" "$(dirname "$MA")/SharePlugin.java" "$(dirname "$MA")/DocScanPlugin.java" $D/src/main/assets/realesr*.onnx
           cd android-app/android && ./gradlew assembleDebug
 
       - id: v
