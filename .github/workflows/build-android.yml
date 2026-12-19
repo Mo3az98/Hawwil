@@ -60,6 +60,8 @@ jobs:
           add = ''
           if 'android.permission.CAMERA' not in s:
               add += '    <uses-permission android:name="android.permission.CAMERA" />\n'
+          if 'WRITE_EXTERNAL_STORAGE' not in s:
+              add += '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n'
           if 'android.hardware.camera"' not in s:
               add += '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n'
           i = s.index('<application')
@@ -660,6 +662,77 @@ jobs:
           EOF
           touch /tmp/dscan.ok
 
+      # SAVE TO DOWNLOADS: real save into the phone's Downloads/Hawwil folder (not the share sheet)
+      - name: Save to downloads
+        id: savedl
+        continue-on-error: true
+        run: |
+          MA=$(cat /tmp/MA.path)
+          PKG=$(grep -m1 '^package' "$MA" | sed -E 's/package ([^;]+);/\1/')
+          DIR=$(dirname "$MA")
+          cat > "$DIR/SaveDlPlugin.java" <<'JAVA'
+          package __PKG__;
+
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+
+          /* SAVE DL: copies a cached file into Downloads/Hawwil */
+          @CapacitorPlugin(name = "SaveDl")
+          public class SaveDlPlugin extends Plugin {
+              @PluginMethod
+              public void save(final PluginCall call) {
+                  final String path = call.getString("path");
+                  final String name = call.getString("name", "file");
+                  final String mime = call.getString("mime", "application/octet-stream");
+                  new Thread(new Runnable() {
+                      public void run() {
+                          try {
+                              Context cx = getContext();
+                              InputStream is = cx.getContentResolver().openInputStream(Uri.parse(path));
+                              if (is == null) { call.reject("no source"); return; }
+                              OutputStream os;
+                              if (Build.VERSION.SDK_INT >= 29) {
+                                  ContentValues v = new ContentValues();
+                                  v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                                  v.put(MediaStore.Downloads.MIME_TYPE, mime);
+                                  v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Hawwil");
+                                  Uri u = cx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                                  os = cx.getContentResolver().openOutputStream(u);
+                              } else {
+                                  File d = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Hawwil");
+                                  d.mkdirs();
+                                  os = new FileOutputStream(new File(d, name));
+                              }
+                              byte[] buf = new byte[65536];
+                              int n;
+                              while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
+                              os.close();
+                              is.close();
+                              call.resolve(new JSObject());
+                          } catch (Throwable e) {
+                              call.reject("save failed");
+                          }
+                      }
+                  }).start();
+              }
+          }
+          JAVA
+          sed -i "s/__PKG__/$PKG/" "$DIR/SaveDlPlugin.java"
+          touch /tmp/savedl.ok
+
       # REGISTER PLUGINS: write MainActivity for the parts that were built
       - name: Register plugins
         id: reg
@@ -671,6 +744,7 @@ jobs:
           if [ -f /tmp/enh.ok ]; then REG="$REG registerPlugin(EnhancePlugin.class);"; else rm -f "$DIR/EnhancePlugin.java"; fi
           if [ -f /tmp/share.ok ]; then REG="$REG registerPlugin(SharePlugin.class);"; else rm -f "$DIR/SharePlugin.java"; fi
           if [ -f /tmp/dscan.ok ]; then REG="$REG registerPlugin(DocScanPlugin.class);"; else rm -f "$DIR/DocScanPlugin.java"; fi
+          if [ -f /tmp/savedl.ok ]; then REG="$REG registerPlugin(SaveDlPlugin.class);"; else rm -f "$DIR/SaveDlPlugin.java"; fi
           cat > "$DIR/MainActivity.java" <<'JAVA'
           package __PKG__;
 
@@ -725,7 +799,7 @@ jobs:
           MA=$(cat /tmp/MA.path)
           cp /tmp/MainActivity.base "$MA"
           cp /tmp/Manifest.base $D/src/main/AndroidManifest.xml
-          rm -f "$(dirname "$MA")/EnhancePlugin.java" "$(dirname "$MA")/SharePlugin.java" "$(dirname "$MA")/DocScanPlugin.java" $D/src/main/assets/realesr*.onnx
+          rm -f "$(dirname "$MA")/EnhancePlugin.java" "$(dirname "$MA")/SharePlugin.java" "$(dirname "$MA")/DocScanPlugin.java" "$(dirname "$MA")/SaveDlPlugin.java" $D/src/main/assets/realesr*.onnx
           cd android-app/android && ./gradlew assembleDebug
 
       - id: v
